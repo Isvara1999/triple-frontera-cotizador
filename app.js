@@ -27,7 +27,7 @@
   const S = {
     modo: "evento",
     empresa: "", fecha: "",
-    ev: { cant: 50, tam: "simple", comp: "papas", ent: "retiro", opcion: "mezcla", servido: false, una: CLASICAS[0].key, jyq: C.jyq.variantes[0].id, mix: {}, mixTocado: false, nota: "" },
+    ev: { cant: 50, tam: "simple", comp: "papas", ent: "retiro", opcion: "mezcla", servido: false, una: CLASICAS[0].key, jyq: C.jyq.variantes[0].id, mix: {}, mixTocado: false, mixAbierto: false, nota: "" },
     vo: { cant: 25, tipo: "simple", empresa: "", msg: "" },
     eq: { dia: "martes", pers: 30, empresa: "" },
   };
@@ -178,6 +178,7 @@
       const estado = falta === 0 ? `<div class="estado ok">Completo: ${e.cant} de ${e.cant}</div>`
         : falta > 0 ? `<div class="estado mal"><span>Elegiste ${r.mezcla.n} de ${e.cant} · faltan ${falta}</span><button type="button" class="linkbtn" data-act="repartir">Repartir parejo</button></div>`
         : `<div class="estado mal"><span>Elegiste ${r.mezcla.n} de ${e.cant} · sobran ${-falta}</span><button type="button" class="linkbtn" data-act="repartir">Repartir parejo</button></div>`;
+      const abiertoMix = e.mixAbierto || falta !== 0; // en celular la lista arranca plegada
       const row = i => {
         const c = cartaDe(i, e.tam), p = disc(c, r.pct), q = e.mix[i.key] || 0;
         return `<div class="brow ${q ? "on" : ""}">
@@ -190,8 +191,9 @@
           </div></div>`;
       };
       const abierto = ITEMS.some(i => i.veggie && (e.mix[i.key] || 0) > 0) ? "open" : "";
-      b.innerHTML = estado + `<div class="mezcla">${ITEMS.filter(i => !i.veggie).map(row).join("")}</div>` +
-        `<details class="veg" ${abierto}><summary>Versiones veggie</summary><div class="mezcla">${ITEMS.filter(i => i.veggie).map(row).join("")}</div></details>`;
+      b.innerHTML = estado + `<div class="mix-res ${abiertoMix ? "is-open" : ""}"><p>${r.mezcla.lineas.map(l => `<b>${l.q}</b> ${esc(l.i.nombre)}`).join(" · ")}</p><button type="button" class="mix-btn" data-act="abrir-mix">Cambiar variedades</button></div>
+        <div class="mix-lista ${abiertoMix ? "is-open" : ""}"><div class="mezcla">${ITEMS.filter(i => !i.veggie).map(row).join("")}</div>` +
+        `<details class="veg" ${abierto}><summary>Versiones veggie</summary><div class="mezcla">${ITEMS.filter(i => i.veggie).map(row).join("")}</div></details>${falta === 0 ? `<button type="button" class="mix-btn mix-btn--listo" data-act="cerrar-mix">Listo</button>` : ""}</div>`;
     }
     $$("#ev-tam button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.tam === e.tam)));
     $$("#ev-entrega button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.ent === e.ent)));
@@ -240,7 +242,7 @@
       L.push(["Forma de pago", C.formaDePago]);
       total = r.total; ahorro = r.ahorro; if (servOn()) ahorroTxt = " en la comida";
       if (r.cantSel > 0) porPers = `Son ${money(total / r.cantSel)} por persona${esJyq ? "" : ", " + compTxt()}${e.ent === "envio" ? ", sin el envío" : ""}.`;
-      if (e.opcion === "mezcla" && r.mezcla.falta !== 0) { ok = false; notas = "Completá la cantidad elegida para reservar."; }
+      if (e.opcion === "mezcla" && r.mezcla.falta !== 0) { ok = false; const f = r.mezcla.falta, k = Math.abs(f); notas = `Te ${f > 0 ? "falta" : "sobra"}${k > 1 ? "n" : ""} ${k} ${k > 1 ? "burgers" : "burger"} para llegar justo a ${e.cant}.`; }
       if (e.cant < C.minimoEvento) { ok = false; notas = `El mínimo para evento es de ${C.minimoEvento} unidades.`; }
     } else if (m === "voucher") {
       const r = calcVoucher(), v = S.vo; titulo = "Tus vouchers";
@@ -275,7 +277,7 @@
       ${C.contacto ? `<p class="contacto">Hablás directo con <b>${esc(C.contacto)}</b>. El mensaje ya va armado con todo el detalle.</p>` : ""}
       <button type="button" class="cta-sec" id="cta-copy">Copiar cotización</button>`;
     selloPrevio = R.ahorro;
-    $("#bar").innerHTML = `<div class="bar__t"><small>${!R.ok ? esc(R.notas) : (eq ? "Costo para la empresa" : R.totalTxt) + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${eq ? "$0" : money(R.total)}</strong></div>
+    $("#bar").innerHTML = `<button type="button" class="bar__t" data-act="ver-detalle"><small>${!R.ok ? esc(R.notas) : (eq ? "Costo para la empresa" : R.totalTxt) + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${eq ? "$0" : money(R.total)} <i>${R.ok ? "Ver detalle" : "Completar"}</i></strong></button>
       <button type="button" class="cta" id="cta-bar" ${R.ok ? "" : "disabled"}>${eq ? "Armar" : "Reservar"}</button>`;
   }
 
@@ -354,10 +356,11 @@
   }
 
   // Lleva al comienzo del formulario (debajo de la portada)
-  function irAlInicio() {
+  function irA(el) {
     const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    $(".modos").scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+    el.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
   }
+  const irAlInicio = () => irA($(".modos"));
 
   // ---------- Eventos ----------
   document.addEventListener("click", ev => {
@@ -367,6 +370,9 @@
     if (d.act === "ev-cant") return setCantEvento(S.ev.cant + Number(d.d));
     if (d.act === "vo-cant") { S.vo.cant = clamp(S.vo.cant + Number(d.d), 1); setVal("#vo-cant", S.vo.cant); return render(); }
     if (d.act === "eq-pers") { S.eq.pers = clamp(S.eq.pers + Number(d.d), C.diaEquipo.minimoBurgers); setVal("#eq-pers", S.eq.pers); return render(); }
+    if (d.act === "abrir-mix") { S.ev.mixAbierto = true; return render(); }
+    if (d.act === "cerrar-mix") { S.ev.mixAbierto = false; render(); return irA($("#ev-builder")); }
+    if (d.act === "ver-detalle") return irA(resumen().ok ? $("#resumen") : S.modo === "evento" ? $("#ev-builder") : $(`[data-panel="${S.modo}"]`));
     if (d.act === "repartir") { S.ev.mix = repartir(S.ev.cant); S.ev.mixTocado = false; return render(); }
     if (d.cant && t.closest("#ev-chips")) return setCantEvento(Number(d.cant));
     if (d.cant && t.closest("#vo-chips")) { S.vo.cant = Number(d.cant); setVal("#vo-cant", S.vo.cant); return render(); }
@@ -410,6 +416,13 @@
     if (t.id === "eq-pers") { S.eq.pers = clamp(t.value, 0); return render(); }
     if (t.dataset.mixinput) { S.ev.mix[t.dataset.mixinput] = clamp(t.value, 0); S.ev.mixTocado = true; const k = t.dataset.mixinput; render(); const n = $(`[data-mixinput="${k}"]`); if (n) { n.focus(); n.setSelectionRange?.(n.value.length, n.value.length); } }
   });
+  // Tocar un número lo selecciona entero, así se escribe encima; Enter cierra el teclado
+  document.addEventListener("focusin", ev => { if (ev.target.type === "number") ev.target.select(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.tagName === "INPUT") ev.target.blur(); });
+  // La barra fija se va cuando la cotización ya está a la vista
+  new IntersectionObserver(([x]) => $("#bar").classList.toggle("is-off", x.isIntersecting || x.boundingClientRect.top < 0),
+    { rootMargin: "0px 0px -180px 0px" }).observe($("#resumen"));
+
   // Al salir de un campo numérico vacío, volver a un valor válido
   document.addEventListener("change", ev => {
     const t = ev.target;
@@ -439,6 +452,7 @@
   $$(".js-ig-txt").forEach(x => x.textContent = C.instagram);
   $("#p-num").textContent = C.burgersVendidas; $("#p-ventas").hidden = !C.burgersVendidas;
   $("#p-logro-t").textContent = C.logro.titulo; $("#p-logro-d").textContent = C.logro.detalle; $("#p-logro").hidden = !C.logro.titulo;
+  $("#pie-logro").textContent = C.logro.titulo ? `${C.logro.titulo}. ${C.logro.detalle}` : "";
   $("#foot-dir").textContent = C.direccion;
   const hoy = new Date(); $("#fecha").min = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   $$(".js-minimo").forEach(x => x.textContent = C.minimoEvento);

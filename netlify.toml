@@ -1,0 +1,4 @@
+# Sitio estático: sin build. Publicar la carpeta tal cual (arrastrar a Netlify o conectar el repo).
+# Los encabezados de seguridad están en el archivo _headers.
+[build]
+  publish = "."

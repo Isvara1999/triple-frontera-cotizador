@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cotizador de eventos · Triple Frontera</title>
+<meta name="description" content="Cotizá burgers para tu evento de fin de año o comprá vouchers para tu equipo. Mirá cuánto ahorrás contra el precio de carta.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Burgers para tu evento · Triple Frontera">
+<meta property="og:description" content="Armá el pedido para tu equipo y mirá al toque cuánto ahorran. Desde 20 unidades.">
+<meta name="theme-color" content="#0D0907">
+<link rel="icon" href="assets/logo-dorado.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="portada">
+<header class="top">
+  <div class="top__in">
+    <img class="top__logo" src="assets/logo-dorado.png" alt="Triple Frontera">
+    <span class="top__x" id="marca-x" hidden>×</span>
+    <img class="top__marca" id="marca-logo" alt="" hidden>
+    <span class="top__marca-txt" id="marca-nombre" hidden></span>
+  </div>
+</header>
+
+<section class="hero">
+  <h1 class="hero__title">Cruzá la frontera<br><span>con tu equipo</span></h1>
+  <p class="hero__sub">Armá el pedido para tu evento y mirá al toque cuánto ahorran. Desde <span class="js-minimo">20</span> unidades.</p>
+  <div class="hero__foto">
+    <img src="assets/hero-triple-frontera.jpg" alt="La Triple Frontera, smash burger con cheddar y guasacaca" width="1000" height="1000" fetchpriority="high">
+  </div>
+</section>
+</div>
+<section class="prueba" aria-label="Por qué confiar en nosotros">
+  <div class="p-ventas" id="p-ventas"><b id="p-num"></b><span>burgers vendidas, y seguimos sumando</span></div>
+  <div class="p-logro" id="p-logro"><b id="p-logro-t"></b><span id="p-logro-d"></span></div>
+  <a class="p-ig js-ig" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg><span>Miranos en Instagram <u class="js-ig-txt"></u></span></a>
+</section>
+
+<main class="wrap">
+  <nav class="modos" role="tablist" aria-label="Qué querés cotizar">
+    <button class="modo" role="tab" data-modo="evento" aria-controls="panel-evento" aria-selected="true"><b>Evento</b><span>Burgers para tu cierre</span></button>
+    <button class="modo" role="tab" data-modo="voucher" aria-controls="panel-voucher" aria-selected="false"><b>Vouchers</b><span>Regalalos al equipo</span></button>
+    <button class="modo" role="tab" data-modo="equipo" aria-controls="panel-equipo" aria-selected="false"><b>Día del equipo</b><span>Descuento semanal</span></button>
+  </nav>
+
+  <div class="layout">
+    <div class="form">
+
+      <!-- ============ EVENTO ============ -->
+      <section data-panel="evento" id="panel-evento" role="tabpanel" aria-label="Evento">
+        <p class="aviso" id="ev-nota" hidden><span id="ev-nota-txt"></span> <button type="button" class="linkbtn" data-act="quitar-nota">Quitar</button></p>
+        <div class="card">
+          <h2 class="h2"><i>1</i>¿Cuántos son?</h2>
+          <div class="field">
+            <div class="stepper stepper--big">
+              <button type="button" data-act="ev-cant" data-d="-5" aria-label="Menos 5">−</button>
+              <input id="ev-cant" type="number" inputmode="numeric" min="1" value="50" aria-label="Cantidad de unidades">
+              <button type="button" data-act="ev-cant" data-d="5" aria-label="Más 5">+</button>
+            </div>
+            <div class="chips" id="ev-chips">
+              <button type="button" class="chip" data-cant="20">20</button>
+              <button type="button" class="chip" data-cant="30">30</button>
+              <button type="button" class="chip" data-cant="50">50</button>
+              <button type="button" class="chip" data-cant="80">80</button>
+              <button type="button" class="chip" data-cant="100">100</button>
+            </div>
+          </div>
+
+          <p class="ayuda" id="ev-escala-txt"></p>
+          <ul class="escala" id="ev-escala"></ul>
+          <p class="nudge" id="ev-nudge" hidden></p>
+        </div>
+
+        <div class="card">
+          <h2 class="h2"><i>2</i>¿Qué comen?</h2>
+          <div id="ev-opciones" class="opciones tres"></div>
+          <div class="field" id="ev-tam-field">Tamaño
+            <div class="seg" id="ev-tam" role="radiogroup">
+              <button type="button" data-tam="simple" aria-pressed="true">Simple</button>
+              <button type="button" data-tam="doble" aria-pressed="false">Doble</button>
+            </div>
+          </div>
+
+          <div class="field" id="ev-comp-field">Acompañamiento
+            <div class="seg" id="ev-comp" role="radiogroup">
+              <button type="button" data-comp="papas" aria-pressed="true">Con papas</button>
+              <button type="button" data-comp="gaseosa" aria-pressed="false">Con gaseosa, sin papas</button>
+            </div>
+          </div>
+
+          <div id="ev-builder"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h2"><i>3</i>¿Cómo lo reciben?</h2>
+          <div class="field">Entrega
+            <div class="seg" id="ev-entrega" role="radiogroup">
+              <button type="button" data-ent="retiro" aria-pressed="true">Retiro en el local</button>
+              <button type="button" data-ent="envio" aria-pressed="false">Lo llevan al evento</button>
+            </div>
+          </div>
+          <p class="sub">Servicio</p>
+          <div id="ev-servido" class="opciones dos"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="h2"><i>4</i>Datos del evento</h2>
+          <div class="campos">
+          <label class="field">Empresa o grupo <em>(opcional)</em>
+            <input id="empresa" type="text" autocomplete="organization" placeholder="Ej: Equipo de ventas">
+          </label>
+          <label class="field">Fecha del evento
+            <input id="fecha" type="date">
+          </label>
+          </div>
+          <p class="aviso" id="aviso-fecha" hidden></p>
+        </div>
+      </section>
+
+      <!-- ============ VOUCHERS ============ -->
+      <section data-panel="voucher" id="panel-voucher" role="tabpanel" aria-label="Vouchers" hidden>
+        <div class="card">
+          <h2 class="h2"><i>1</i>Tus vouchers</h2>
+          <label class="field">Empresa que regala <em>(sale en el voucher)</em>
+            <input id="vo-empresa" type="text" autocomplete="organization" placeholder="Ej: Mi Empresa">
+          </label>
+          <label class="field">Mensaje corto <em>(opcional)</em>
+            <input id="vo-msg" type="text" maxlength="60" placeholder="Ej: ¡Gracias por este año!">
+          </label>
+
+          <div class="field">Cuántos vouchers
+            <div class="stepper stepper--big">
+              <button type="button" data-act="vo-cant" data-d="-5" aria-label="Menos 5">−</button>
+              <input id="vo-cant" type="number" inputmode="numeric" min="1" value="25" aria-label="Cantidad de vouchers">
+              <button type="button" data-act="vo-cant" data-d="5" aria-label="Más 5">+</button>
+            </div>
+            <div class="chips" id="vo-chips">
+              <button type="button" class="chip" data-cant="10">10</button>
+              <button type="button" class="chip" data-cant="25">25</button>
+              <button type="button" class="chip" data-cant="50">50</button>
+              <button type="button" class="chip" data-cant="100">100</button>
+            </div>
+          </div>
+          <div id="vo-tipos" class="opciones dos"></div>
+          <p class="nudge" id="vo-nudge" hidden></p>
+        </div>
+        <div class="card">
+          <h2 class="h2"><i>2</i>Así lo reciben</h2>
+          <div id="vo-preview"></div>
+        </div>
+      </section>
+
+      <!-- ============ DÍA DEL EQUIPO ============ -->
+      <section data-panel="equipo" id="panel-equipo" role="tabpanel" aria-label="Día del equipo" hidden>
+        <div class="card">
+          <h2 class="h2"><i>1</i>Armá el día</h2>
+          <label class="field">Empresa <em>(opcional)</em>
+            <input id="eq-empresa" type="text" autocomplete="organization" placeholder="Ej: Mi Empresa">
+          </label>
+          <div class="field">Qué día de la semana
+            <div class="chips chips--wrap" id="eq-dias">
+              <button type="button" class="chip" data-dia="lunes">Lunes</button>
+              <button type="button" class="chip" data-dia="martes" aria-pressed="true">Martes</button>
+              <button type="button" class="chip" data-dia="miércoles">Miércoles</button>
+              <button type="button" class="chip" data-dia="jueves">Jueves</button>
+              <button type="button" class="chip" data-dia="viernes">Viernes</button>
+            </div>
+          </div>
+          <div class="field">Cuántas burgers piden <em>(mínimo <span class="js-min-equipo">20</span>)</em>
+            <div class="stepper stepper--big">
+              <button type="button" data-act="eq-pers" data-d="-5" aria-label="Menos 5">−</button>
+              <input id="eq-pers" type="number" inputmode="numeric" min="1" value="30" aria-label="Cantidad de burgers">
+              <button type="button" data-act="eq-pers" data-d="5" aria-label="Más 5">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="h2"><i>2</i>¿Qué prefieren?</h2>
+          <div class="opciones">
+            <div class="opcion opcion--static is-sel">
+              <b>Descuento para tu equipo</b>
+              <span>Ellos vienen o piden ese día con descuento y pagan lo suyo. A la empresa no le cuesta nada. Desde <span class="js-min-equipo">20</span> burgers ese día.</span>
+            </div>
+            <button type="button" class="opcion" id="eq-llevar">
+              <b>Llevarles las burgers a la oficina</b>
+              <span>Cotizá un pedido para ese día con precio de evento.</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ============ RESUMEN ============ -->
+    <aside class="resumen" id="resumen" aria-live="polite"></aside>
+  </div>
+
+</main>
+
+<footer class="pie">
+  <p class="pie__frase">Gracias por confiar en 3 pibes con un sueño</p>
+  <div class="simbolos"><img src="assets/simbolos.png" alt="" width="431" height="141"></div>
+  <p class="paises"><span>Venezuela</span><span>Argentina</span><span>Perú</span></p>
+  <a class="pie__ig js-ig" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg><span>Seguinos: <span class="js-ig-txt"></span></span></a>
+  <p class="dato">Cotización estimada, sujeta a confirmación del local. Las burgers van con papas o con gaseosa, según elijas. El JyQ Frontera no incluye papas.</p>
+  <p class="dato"><b>Triple Frontera</b> · <span id="foot-dir"></span></p>
+</footer>
+
+<!-- Barra fija (celular) -->
+<div class="bar" id="bar" role="region" aria-label="Resumen y reserva"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

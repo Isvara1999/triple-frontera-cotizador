@@ -247,6 +247,7 @@
 
   // ---------- Render: día del equipo ----------
   function renderEquipo() {
+    $("#eq-llevar-txt").textContent = `Te pasamos a la pestaña Evento con ${S.eq.pers} burgers y envío para los ${S.eq.dia}, a precio de evento.`;
     const r = calcEquipo(), nv = $("#eq-nudge");
     nv.hidden = !r.prox;
     if (r.prox) nv.textContent = `Sumá ${r.prox.desde - S.eq.pers} más y el descuento pasa a ${Math.round(r.prox.pct * 100)}%.`;
@@ -279,17 +280,17 @@
       const r = calcVoucher(), v = S.vo; titulo = "Tus vouchers";
       L.push([`${v.cant} vouchers ${TAM[v.tipo].toLowerCase()} + papas · ${catVoucher().nombre.toLowerCase()}`, money(r.total)]);
       L.push(["Precio de carta", money(r.cartaTot)]);
-      L.push(["Descuento por cantidad", Math.round(r.pct * 100) + "%"]);
+      if (r.pct) L.push(["Descuento por cantidad", Math.round(r.pct * 100) + "%"]);
       L.push(["Forma de pago", C.formaDePago]);
-      total = r.total; ahorro = r.ahorro; porPers = `Son ${money(r.unit)} por voucher.`;
+      total = r.total; ahorro = r.ahorro; if (v.cant > 0) porPers = `Son ${money(r.unit)} por voucher.`;
       if (v.cant < C.vouchers.minimo) { ok = false; notas = `El mínimo es de ${C.vouchers.minimo} vouchers.`; }
     } else {
       const r = calcEquipo(), q = S.eq; titulo = "Día del equipo";
-      L.push([`Todos los ${q.dia}`, Math.round(r.pct * 100) + "% de descuento"]);
-      L.push([`Ej.: ${r.ref.nombre} simple`, `${money(r.carta)} → ${money(r.nuevo)}`]);
+      L.push([`Todos los ${q.dia}`, r.pct ? Math.round(r.pct * 100) + "% de descuento" : `Desde ${C.diaEquipo.minimoBurgers} burgers`]);
+      if (r.pct) L.push([`Ej.: ${r.ref.nombre} simple`, `${money(r.carta)} → ${money(r.nuevo)}`]);
       L.push(["Costo para la empresa", "$0"]);
       total = 0; ahorro = r.ahorroEquipo;
-      extra = `<p class="porpers">Con ${q.pers} burgers simples clásicas, el equipo ahorra ${money(r.ahorroEquipo)}. El descuento vale para toda la carta, también veggie.</p>`;
+      if (r.ahorroEquipo > 0) extra = `<p class="porpers">Con ${q.pers} burgers simples clásicas, el equipo ahorra ${money(r.ahorroEquipo)}. El descuento vale para toda la carta, también veggie.</p>`;
       cta = "Armar el día del equipo";
       if (q.pers < C.diaEquipo.minimoBurgers) { ok = false; notas = `El mínimo es de ${C.diaEquipo.minimoBurgers} burgers.`; }
     }
@@ -308,7 +309,7 @@
       ${C.contacto ? `<p class="contacto">Hablás directo con <b>${esc(C.contacto)}</b>. El mensaje ya va armado con todo el detalle.</p>` : ""}
       <button type="button" class="cta-sec" id="cta-copy">Copiar cotización</button>`;
     selloPrevio = R.ahorro;
-    $("#bar").innerHTML = `<button type="button" class="bar__t" data-act="ver-detalle"><small>${!R.ok ? esc(R.notas) : (eq ? "Costo para la empresa" : R.totalTxt) + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${eq ? "$0" : money(R.total)} <i>${R.ok ? "Ver detalle" : "Completar"}</i></strong></button>
+    $("#bar").innerHTML = `<button type="button" class="bar__t" data-act="ver-detalle"><small>${!R.ok ? esc(R.notas) : eq ? "La empresa paga $0 · el equipo ahorra" : R.totalTxt + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${eq && R.ok ? money(R.ahorro) : eq ? "$0" : money(R.total)} <i>${R.ok ? "Ver detalle" : "Completar"}</i></strong></button>
       <button type="button" class="cta" id="cta-bar" ${R.ok ? "" : "disabled"}>${eq ? "Armar" : "Reservar"}</button>`;
   }
 
@@ -400,11 +401,11 @@
     const d = t.dataset;
     if (d.modo) { S.modo = d.modo; render(); irAlInicio(); return; }
     if (d.act === "ev-cant") return setCantEvento(S.ev.cant + Number(d.d));
-    if (d.act === "vo-cant") { S.vo.cant = clamp(S.vo.cant + Number(d.d), 1); setVal("#vo-cant", S.vo.cant); return render(); }
+    if (d.act === "vo-cant") { S.vo.cant = clamp(S.vo.cant + Number(d.d), C.vouchers.minimo); setVal("#vo-cant", S.vo.cant); return render(); }
     if (d.act === "eq-pers") { S.eq.pers = clamp(S.eq.pers + Number(d.d), C.diaEquipo.minimoBurgers); setVal("#eq-pers", S.eq.pers); return render(); }
     if (d.act === "abrir-mix") { S.ev.mixAbierto = true; return render(); }
     if (d.act === "cerrar-mix") { S.ev.mixAbierto = false; render(); return irA($("#ev-builder")); }
-    if (d.act === "ver-detalle") return irA(resumen().ok ? $("#resumen") : S.modo === "evento" ? $("#ev-builder") : $(`[data-panel="${S.modo}"]`));
+    if (d.act === "ver-detalle") return irA(resumen().ok ? $("#resumen") : S.modo === "evento" && S.ev.cant >= C.minimoEvento ? $("#ev-builder") : $(`[data-panel="${S.modo}"]`));
     if (d.act === "repartir") { S.ev.mix = repartir(S.ev.cant); S.ev.mixTocado = false; return render(); }
     if (d.cant && t.closest("#ev-chips")) return setCantEvento(Number(d.cant));
     if (d.cant && t.closest("#vo-chips")) { S.vo.cant = Number(d.cant); setVal("#vo-cant", S.vo.cant); return render(); }
@@ -414,7 +415,10 @@
     if (d.act === "quitar-nota") { S.ev.nota = ""; return render(); }
     if (d.ent) { S.ev.ent = d.ent; if (d.ent === "retiro") S.ev.servido = false; return render(); }
     if (d.servido) { S.ev.servido = d.servido === "1"; if (S.ev.servido) S.ev.ent = "envio"; return render(); }
-    if (d.opcion) { S.ev.opcion = d.opcion; return render(); }
+    if (d.opcion) { // al ocultarse o aparecer campos de arriba, la tarjeta tocada queda en el mismo lugar
+      const y = t.getBoundingClientRect().top; S.ev.opcion = d.opcion; render();
+      const n = $(`[data-opcion="${d.opcion}"]`); if (n) scrollBy(0, n.getBoundingClientRect().top - y); return;
+    }
     if (d.jyq) { S.ev.jyq = d.jyq; return render(); }
     if (d.una) { S.ev.una = d.una; return render(); }
     if (d.mix) { const k = d.mix; S.ev.mix[k] = Math.max(0, (S.ev.mix[k] || 0) + Number(d.d)); S.ev.mixTocado = true; return render(); }
@@ -424,7 +428,8 @@
     if (t.id === "eq-llevar") { // pasa a Evento con el día, la cantidad y la entrega ya cargados
       S.ev.nota = `Es para un día fijo: todos los ${S.eq.dia}.`; S.modo = "evento"; S.ev.ent = "envio";
       if (S.eq.empresa) { S.empresa = S.eq.empresa; setVal("#empresa", S.empresa); }
-      setCantEvento(S.eq.pers); irAlInicio(); return;
+      setCantEvento(S.eq.pers); irAlInicio();
+      toast(`Pasamos a Evento: ${S.eq.pers} burgers para los ${S.eq.dia}, con envío`); return;
     }
     if (t.id === "cta-main" || t.id === "cta-bar") return enviar();
     if (t.id === "cta-copy") return copiar();
@@ -460,7 +465,7 @@
   document.addEventListener("change", ev => {
     const t = ev.target;
     if (t.id === "ev-cant") setCantEvento(clamp(t.value, 1));
-    if (t.id === "vo-cant") { S.vo.cant = clamp(t.value, 1); setVal("#vo-cant", S.vo.cant); render(); }
+    if (t.id === "vo-cant") { S.vo.cant = clamp(t.value, C.vouchers.minimo); setVal("#vo-cant", S.vo.cant); render(); }
     if (t.id === "eq-pers") { S.eq.pers = clamp(t.value, C.diaEquipo.minimoBurgers); setVal("#eq-pers", S.eq.pers); render(); }
   });
 

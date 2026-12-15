@@ -238,6 +238,7 @@ details.veg[open] summary::after{content:"−"}
 .simbolos,.pie .paises{width:min(300px,76%);margin:0 auto}
 .simbolos img{width:100%;height:auto;mix-blend-mode:screen}
 .pie .paises{display:grid;grid-template-columns:repeat(3,1fr);margin:2px auto 18px;font-family:var(--display);letter-spacing:.08em;font-size:17px;color:#fff;text-transform:uppercase}
+#eq-llevar b::after{content:"\00a0→"}
 /* Aviso de versión nueva: arriba, así no tapa la barra de WhatsApp */
 .nueva{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--tinta);color:var(--fondo);border-radius:var(--r);box-shadow:0 14px 30px -10px #000;font-size:16px;line-height:1.25}
 .nueva p{flex:1;min-width:0}

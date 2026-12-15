@@ -13,10 +13,10 @@
   // ---------- Catálogo ----------
   const ITEMS = [];
   C.variedades.forEach(v => {
-    ITEMS.push({ key: v.id, id: v.id, nombre: v.nombre, foto: v.foto, desc: v.desc, precios: v.precios, una: !!v.unaVariedad, veggie: false });
+    ITEMS.push({ key: v.id, id: v.id, nombre: v.nombre, foto: v.foto, desc: v.desc, inc: v.incluye || "", precios: v.precios, una: !!v.unaVariedad, veggie: false });
   });
   C.variedades.filter(v => v.veggie).forEach(v => {
-    ITEMS.push({ key: v.id + "-v", id: v.id, nombre: v.nombre + " Veggie", foto: v.fotoVeggie || v.foto, desc: "Versión veggie", precios: v.veggie, una: false, veggie: true });
+    ITEMS.push({ key: v.id + "-v", id: v.id, nombre: v.nombre + " Veggie", foto: v.fotoVeggie || v.foto, desc: "Versión veggie", inc: "", precios: v.veggie, una: false, veggie: true });
   });
   const byKey = k => ITEMS.find(i => i.key === k);
   const CLASICAS = ITEMS.filter(i => i.una);
@@ -28,7 +28,7 @@
     modo: "evento",
     empresa: "", fecha: "",
     ev: { cant: 50, tam: "simple", comp: "papas", ent: "retiro", opcion: "mezcla", servido: false, una: CLASICAS[0].key, jyq: C.jyq.variantes[0].id, mix: {}, mixTocado: false, mixAbierto: false, nota: "" },
-    vo: { cant: 25, tipo: "simple", empresa: "", msg: "" },
+    vo: { cant: 25, tipo: "simple", cat: "clasicas", empresa: "", msg: "" },
     eq: { dia: "martes", pers: 30, empresa: "" },
   };
 
@@ -89,16 +89,22 @@
   const avisoEscalon = (faltan, pct, menos) => menos > 0
     ? `Sumá ${faltan} más y pagás ${money(menos)} menos en total: el descuento pasa a ${Math.round(pct * 100)}%.`
     : `Sumá ${faltan} más y el descuento pasa a ${Math.round(pct * 100)}%.`;
-  function pctVoucher(n) { let p = 0; C.vouchers.escalones.forEach(e => { if (n >= e.desde) p = e.pct; }); return p; }
+  const pctEsc = (n, escs) => { let p = 0; escs.forEach(e => { if (n >= e.desde) p = e.pct; }); return p; };
+  function pctVoucher(n) { return pctEsc(n, C.vouchers.escalones); }
+  // Burgers que se pueden elegir con el voucher, y su valor de carta (el de la más cara)
+  const itemsVoucher = cat => ITEMS.filter(i => cat === "todas" || CLASICAS.some(c => c.id === i.id));
+  const valorVoucher = (tam, cat) => Math.max(...itemsVoucher(cat).map(i => i.precios[tam]));
+  const catVoucher = () => C.vouchers.categorias.find(x => x.id === S.vo.cat);
   function calcVoucher() {
-    const v = S.vo, t = C.vouchers.tipos.find(x => x.id === v.tipo), pct = pctVoucher(v.cant);
-    const unit = disc(t.valorCarta, pct), sub = unit * v.cant;
+    const v = S.vo, t = C.vouchers.tipos.find(x => x.id === v.tipo), pct = pctVoucher(v.cant), valor = valorVoucher(v.tipo, v.cat);
+    const unit = disc(valor, pct), sub = unit * v.cant;
     const prox = C.vouchers.escalones.find(e => e.desde > v.cant);
-    return { t, pct, unit, total: sub, cartaTot: t.valorCarta * v.cant, ahorro: t.valorCarta * v.cant - sub, prox };
+    return { t, pct, valor, unit, total: sub, cartaTot: valor * v.cant, ahorro: valor * v.cant - sub, prox };
   }
   function calcEquipo() {
-    const pct = C.diaEquipo.descuento, ref = byKey(CLASICAS[0].key), carta = ref.precios.simple, nuevo = disc(carta, pct);
-    return { pct, carta, nuevo, ahorroUna: carta - nuevo, ahorroEquipo: (carta - nuevo) * S.eq.pers };
+    const pct = pctEsc(S.eq.pers, C.escalonesEvento), ref = byKey(CLASICAS[0].key), carta = ref.precios.simple, nuevo = disc(carta, pct);
+    const prox = C.escalonesEvento.find(x => x.desde > S.eq.pers);
+    return { pct, carta, nuevo, ref, prox, ahorroUna: carta - nuevo, ahorroEquipo: (carta - nuevo) * S.eq.pers };
   }
 
   // ---------- Fecha ----------
@@ -159,12 +165,13 @@
       </button>`;
 
     const b = $("#ev-builder");
+    const incTodas = C.incluyenTodas ? `<p class="inc-todas">${esc(C.incluyenTodas)}</p>` : "";
     if (e.opcion === "una") {
-      b.innerHTML = `<p class="sub">Elegí la variedad</p><div class="grid-b">${CLASICAS.map(i => {
+      b.innerHTML = `<p class="sub">Elegí la variedad</p>${incTodas}<div class="grid-b">${CLASICAS.map(i => {
         const c = cartaDe(i, e.tam), p = disc(c, r.pct);
         return `<button type="button" class="bcard ${e.una === i.key ? "is-sel" : ""}" data-una="${i.key}">
           <img src="${i.foto}" alt="${esc(i.nombre)}" width="240" height="240">
-          <div class="bc-t"><b>${esc(i.nombre)}</b><small>${esc(i.desc)}</small>
+          <div class="bc-t"><b>${esc(i.nombre)}</b><small>${esc(i.inc || i.desc)}</small>
           <div class="px"><s>${money(c)}</s><strong>${money(p)}</strong></div></div></button>`;
       }).join("")}</div>`;
     } else if (e.opcion === "jyq") {
@@ -183,7 +190,7 @@
         const c = cartaDe(i, e.tam), p = disc(c, r.pct), q = e.mix[i.key] || 0;
         return `<div class="brow ${q ? "on" : ""}">
           <img src="${i.foto}" alt="${esc(i.nombre)}" width="64" height="64">
-          <div><b>${esc(i.nombre)}</b><div class="px"><s>${money(c)}</s><strong>${money(p)}</strong></div></div>
+          <div><b>${esc(i.nombre)}</b>${i.inc ? `<small class="ing">${esc(i.inc)}</small>` : ""}<div class="px"><s>${money(c)}</s><strong>${money(p)}</strong></div></div>
           <div class="stepper stepper--sm">
             <button type="button" data-mix="${i.key}" data-d="-1" aria-label="Menos ${esc(i.nombre)}">−</button>
             <input type="number" inputmode="numeric" min="0" value="${q}" data-mixinput="${i.key}" aria-label="Cantidad ${esc(i.nombre)}">
@@ -192,8 +199,8 @@
       };
       const abierto = ITEMS.some(i => i.veggie && (e.mix[i.key] || 0) > 0) ? "open" : "";
       b.innerHTML = estado + `<div class="mix-res ${abiertoMix ? "is-open" : ""}"><p>${r.mezcla.lineas.map(l => `<b>${l.q}</b> ${esc(l.i.nombre)}`).join(" · ")}</p><button type="button" class="mix-btn" data-act="abrir-mix">Cambiar variedades</button></div>
-        <div class="mix-lista ${abiertoMix ? "is-open" : ""}"><div class="mezcla">${ITEMS.filter(i => !i.veggie).map(row).join("")}</div>` +
-        `<details class="veg" ${abierto}><summary>Versiones veggie</summary><div class="mezcla">${ITEMS.filter(i => i.veggie).map(row).join("")}</div></details>${falta === 0 ? `<button type="button" class="mix-btn mix-btn--listo" data-act="cerrar-mix">Listo</button>` : ""}</div>`;
+        <div class="mix-lista ${abiertoMix ? "is-open" : ""}">${incTodas}<div class="mezcla">${ITEMS.filter(i => !i.veggie).map(row).join("")}</div>` +
+        `<details class="veg" ${abierto}><summary>Versiones veggie</summary>${C.veggieNota ? `<p class="inc-todas veg-nota">${esc(C.veggieNota)}</p>` : ""}<div class="mezcla">${ITEMS.filter(i => i.veggie).map(row).join("")}</div></details>${falta === 0 ? `<button type="button" class="mix-btn mix-btn--listo" data-act="cerrar-mix">Listo</button>` : ""}</div>`;
     }
     $$("#ev-tam button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.tam === e.tam)));
     $$("#ev-entrega button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.ent === e.ent)));
@@ -203,15 +210,20 @@
   // ---------- Render: vouchers ----------
   function renderVoucher() {
     const v = S.vo, r = calcVoucher();
+    $("#vo-cats").innerHTML = C.vouchers.categorias.map(c =>
+      `<button type="button" class="chip" data-vcat="${c.id}" aria-pressed="${v.cat === c.id}">${esc(c.nombre)}</button>`).join("");
+    $("#vo-cat-nota").textContent = catVoucher().nota;
     $("#vo-tipos").innerHTML = C.vouchers.tipos.map(t => {
-      const p = disc(t.valorCarta, r.pct);
-      return `<button type="button" class="opcion ${v.tipo === t.id ? "is-sel" : ""}" data-vtipo="${t.id}">
-        <b>${esc(t.nombre)}</b><span>${esc(t.nota)}</span>
-        <div class="op-precio"><span class="op-total">${money(p)}</span><span class="op-ahorro">c/u · carta ${money(t.valorCarta)}</span></div></button>`;
+      const valor = valorVoucher(t.id, v.cat), p = disc(valor, r.pct);
+      return `<button type="button" class="opcion ${v.tipo === t.id ? "is-sel" : ""}" data-vtipo="${t.id}" aria-pressed="${v.tipo === t.id}">
+        <b>${esc(t.nombre)}</b><span>${esc(catVoucher().nombre)}</span>
+        <div class="op-precio"><span class="op-total">${money(p)}</span><span class="op-ahorro">c/u · carta ${money(valor)}</span></div></button>`;
     }).join("");
+    $("#vo-menu").innerHTML = carta(itemsVoucher(v.cat).filter(i => !i.veggie),
+      `Cada persona elige una al canjear el voucher, ${TAM[v.tipo].toLowerCase()} y con papas fritas. ${v.cat === "todas" ? "Vale para cualquiera" : "Vale para estas 4"}, también en versión veggie.`);
     const nudge = $("#vo-nudge");
     if (r.prox) {
-      const menos = v.cant < C.vouchers.minimo ? 0 : Math.max(0, r.total - disc(r.t.valorCarta, r.prox.pct) * r.prox.desde);
+      const menos = v.cant < C.vouchers.minimo ? 0 : Math.max(0, r.total - disc(r.valor, r.prox.pct) * r.prox.desde);
       nudge.hidden = false; nudge.textContent = avisoEscalon(r.prox.desde - v.cant, r.prox.pct, menos); nudge.classList.toggle("nudge--fuerte", menos > 0);
     }
     else nudge.hidden = true;
@@ -220,9 +232,28 @@
     $("#vo-preview").innerHTML = `<div class="ticket"><div class="t-cuerpo">
       <small>Este vale cruza la frontera por</small>
       <div class="t-big">1 burger ${esc(TAM[v.tipo].toLowerCase())}<br>con papas</div>
+      <small>${v.cat === "todas" ? "A elección de toda la carta" : "A elección entre las 4 clásicas"}</small>
       <div class="t-msg">${esc(v.msg.trim())}</div>
       <div class="t-foot"><span>${quien ? "Te invita " + esc(quien) : "Te invitan a cruzar la frontera"}</span><span>${esc(C.vouchers.validez)}</span></div></div><div class="t-talon"><span>Pase fronterizo</span></div></div>
       <p class="notas">Vista previa. El diseño final lo armamos con vos.</p>`;
+  }
+
+  // ---------- Carta de solo lectura (Vouchers y Día del equipo) ----------
+  function carta(items, nota, pct) {
+    const px = i => pct === undefined ? "" : `<div class="px"><s>${money(i.precios.simple)}</s><strong>${money(disc(i.precios.simple, pct))}</strong></div>`;
+    return `${nota ? `<p class="inc-todas">${esc(nota)}</p>` : ""}<ul class="carta">${items.map(i =>
+      `<li><img src="${i.foto}" alt="" width="240" height="240" loading="lazy"><div><b>${esc(i.nombre)}</b>${i.inc ? `<span>${esc(i.inc)}</span>` : ""}${px(i)}</div></li>`).join("")}</ul>`;
+  }
+
+  // ---------- Render: día del equipo ----------
+  function renderEquipo() {
+    const r = calcEquipo(), nv = $("#eq-nudge");
+    nv.hidden = !r.prox;
+    if (r.prox) nv.textContent = `Sumá ${r.prox.desde - S.eq.pers} más y el descuento pasa a ${Math.round(r.prox.pct * 100)}%.`;
+    $("#eq-escala").innerHTML = C.escalonesEvento.map(x => `<li class="${S.eq.pers >= x.desde ? "on" : ""} ${r.pct === x.pct ? "aca" : ""}"><b>${Math.round(x.pct * 100)}%</b><span>desde ${x.desde}</span></li>`).join("");
+    const pct = Math.round(r.pct * 100);
+    $("#eq-menu").innerHTML = carta(ITEMS.filter(i => !i.veggie), `${pct ? `Precios de la simple con ${pct}% de descuento.` : "Precios de carta de la simple."} ${C.incluyenTodas}`, r.pct) +
+      `<details class="veg"><summary>Versiones veggie</summary>${C.veggieNota ? `<p class="inc-todas veg-nota">${esc(C.veggieNota)}</p>` : ""}${carta(ITEMS.filter(i => i.veggie), "", r.pct)}</details>`;
   }
 
   // ---------- Resumen ----------
@@ -246,7 +277,7 @@
       if (e.cant < C.minimoEvento) { ok = false; notas = `El mínimo para evento es de ${C.minimoEvento} unidades.`; }
     } else if (m === "voucher") {
       const r = calcVoucher(), v = S.vo; titulo = "Tus vouchers";
-      L.push([`${v.cant} vouchers ${TAM[v.tipo].toLowerCase()} + papas`, money(r.total)]);
+      L.push([`${v.cant} vouchers ${TAM[v.tipo].toLowerCase()} + papas · ${catVoucher().nombre.toLowerCase()}`, money(r.total)]);
       L.push(["Precio de carta", money(r.cartaTot)]);
       L.push(["Descuento por cantidad", Math.round(r.pct * 100) + "%"]);
       L.push(["Forma de pago", C.formaDePago]);
@@ -255,10 +286,10 @@
     } else {
       const r = calcEquipo(), q = S.eq; titulo = "Día del equipo";
       L.push([`Todos los ${q.dia}`, Math.round(r.pct * 100) + "% de descuento"]);
-      L.push(["Una burger simple clásica", `${money(r.carta)} → ${money(r.nuevo)}`]);
+      L.push([`Ej.: ${r.ref.nombre} simple`, `${money(r.carta)} → ${money(r.nuevo)}`]);
       L.push(["Costo para la empresa", "$0"]);
       total = 0; ahorro = r.ahorroEquipo;
-      extra = `<p class="porpers">Con ${q.pers} burgers simples, el equipo ahorra ${money(r.ahorroEquipo)}.</p>`;
+      extra = `<p class="porpers">Con ${q.pers} burgers simples clásicas, el equipo ahorra ${money(r.ahorroEquipo)}. El descuento vale para toda la carta, también veggie.</p>`;
       cta = "Armar el día del equipo";
       if (q.pers < C.diaEquipo.minimoBurgers) { ok = false; notas = `El mínimo es de ${C.diaEquipo.minimoBurgers} burgers.`; }
     }
@@ -309,7 +340,7 @@
       out.push(`${hola} Quiero comprar vouchers de Triple Frontera para mi equipo.`, "");
       if (v.empresa.trim()) out.push("*Empresa:* " + v.empresa.trim());
       if (v.msg.trim()) out.push("*Mensaje en el voucher:* " + v.msg.trim());
-      out.push("*Detalle del pedido*", `- ${v.cant} vouchers de burger ${TAM[v.tipo].toLowerCase()} + papas: ${money(r.unit)} c/u`);
+      out.push("*Detalle del pedido*", `- ${v.cant} vouchers de burger ${TAM[v.tipo].toLowerCase()} + papas, a elección ${v.cat === "todas" ? "de toda la carta" : "entre las 4 clásicas"}: ${money(r.unit)} c/u`);
       out.push(`Descuento por cantidad: ${Math.round(r.pct * 100)}%`, "", `*Total estimado: ${money(r.total)}*`);
       if (r.ahorro > 0) out.push(`Ahorro contra la carta: ${money(r.ahorro)}`);
       out.push("*Forma de pago:* " + C.formaDePago.toLowerCase());
@@ -317,7 +348,7 @@
       const r = calcEquipo(), q = S.eq;
       out.push(`${hola} Quiero armar un día del equipo con descuento en Triple Frontera.`, "");
       if (q.empresa.trim()) out.push("*Empresa:* " + q.empresa.trim());
-      out.push(`*Día:* todos los ${q.dia}`, `*Cantidad:* ${q.pers} burgers`, `*Descuento:* ${Math.round(r.pct * 100)}%`);
+      out.push(`*Día:* todos los ${q.dia}`, `*Cantidad:* ${q.pers} burgers`, `*Descuento:* ${Math.round(r.pct * 100)}% sobre toda la carta`);
     }
     return out.join("\n");
   }
@@ -345,6 +376,7 @@
     $$("#eq-dias .chip").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.dia === S.eq.dia)));
     if (S.modo === "evento") renderEvento();
     if (S.modo === "voucher") renderVoucher();
+    if (S.modo === "equipo") renderEquipo();
     renderResumen();
   }
   const setVal = (sel, v) => { const el = $(sel); if (el && document.activeElement !== el) el.value = v; };
@@ -387,6 +419,7 @@
     if (d.una) { S.ev.una = d.una; return render(); }
     if (d.mix) { const k = d.mix; S.ev.mix[k] = Math.max(0, (S.ev.mix[k] || 0) + Number(d.d)); S.ev.mixTocado = true; return render(); }
     if (d.vtipo) { S.vo.tipo = d.vtipo; return render(); }
+    if (d.vcat) { S.vo.cat = d.vcat; return render(); }
     if (d.dia) { S.eq.dia = d.dia; return render(); }
     if (t.id === "eq-llevar") { // pasa a Evento con el día, la cantidad y la entrega ya cargados
       S.ev.nota = `Es para un día fijo: todos los ${S.eq.dia}.`; S.modo = "evento"; S.ev.ent = "envio";
@@ -458,5 +491,55 @@
   $$(".js-minimo").forEach(x => x.textContent = C.minimoEvento);
   $$(".js-min-equipo").forEach(x => x.textContent = C.diaEquipo.minimoBurgers);
   initMarca();
+  restaurar();
   render();
+  vigilarVersion();
+
+  // ---------- Aviso de versión nueva ----------
+  // Si se publican cambios con la página abierta, aparece un aviso para actualizar.
+  // Compara las huellas (ETag) de los archivos publicados: no hay número que mantener a mano.
+  function restaurar() {
+    let g; try { g = JSON.parse(sessionStorage.getItem("tf-estado")); sessionStorage.removeItem("tf-estado"); } catch { return; }
+    if (!g || typeof g !== "object") return;
+    const mezclar = (dst, src) => { if (src && typeof src === "object") Object.keys(dst).forEach(k => { if (k in src && typeof src[k] === typeof dst[k] && (typeof dst[k] !== "object" || k === "mix")) dst[k] = src[k]; }); };
+    mezclar(S, g); mezclar(S.ev, g.ev); mezclar(S.vo, g.vo); mezclar(S.eq, g.eq);
+    // Lo que ya no exista en la versión nueva vuelve a su valor por defecto
+    if (!["evento", "voucher", "equipo"].includes(S.modo)) S.modo = "evento";
+    if (!byKey(S.ev.una)) S.ev.una = CLASICAS[0].key;
+    if (!C.vouchers.categorias.some(x => x.id === S.vo.cat)) S.vo.cat = C.vouchers.categorias[0].id;
+    if (!C.vouchers.tipos.some(x => x.id === S.vo.tipo)) S.vo.tipo = C.vouchers.tipos[0].id;
+    if (!C.jyq.variantes.some(x => x.id === S.ev.jyq)) S.ev.jyq = C.jyq.variantes[0].id;
+    const mix = {}; ITEMS.forEach(i => { const n = Number(S.ev.mix[i.key]); if (n > 0) mix[i.key] = Math.floor(n); }); S.ev.mix = mix;
+    [["#empresa", S.empresa], ["#fecha", S.fecha], ["#ev-cant", S.ev.cant], ["#vo-cant", S.vo.cant], ["#vo-empresa", S.vo.empresa], ["#vo-msg", S.vo.msg], ["#eq-empresa", S.eq.empresa], ["#eq-pers", S.eq.pers]]
+      .forEach(([sel, v]) => { const el = $(sel); if (el) el.value = v; });
+    renderFecha();
+    if (g.y > 0) requestAnimationFrame(() => scrollTo(0, g.y));
+  }
+  function vigilarVersion() {
+    if (location.protocol === "file:" || !window.fetch) return;
+    const archivos = ["./", "app.js", "config.js", "styles.css"];
+    const huella = () => Promise.all(archivos.map(a => fetch(a, { method: "HEAD", cache: "no-store" })
+      .then(r => r.ok ? (r.headers.get("etag") || r.headers.get("last-modified") || "") : "")))
+      .then(x => x.join("|")).catch(() => "");
+    let base = "", ultima = 0, avisado = false;
+    huella().then(h => { base = h; });
+    const revisar = () => {
+      if (avisado || !base || document.hidden || Date.now() - ultima < 60000) return;
+      ultima = Date.now();
+      huella().then(h => { if (h && !h.includes("||") && !h.startsWith("|") && h !== base) { avisado = true; avisar(); } });
+    };
+    document.addEventListener("visibilitychange", revisar);
+    setInterval(revisar, 5 * 60000);
+  }
+  function avisar() {
+    const a = document.createElement("div");
+    a.className = "nueva"; a.setAttribute("role", "status");
+    a.innerHTML = `<p><b>Hay nuevos cambios</b> en el cotizador.</p><button type="button" class="nueva__ok">Actualizar</button><button type="button" class="nueva__x" aria-label="Cerrar aviso">×</button>`;
+    a.querySelector(".nueva__ok").onclick = () => {
+      try { sessionStorage.setItem("tf-estado", JSON.stringify({ ...S, y: scrollY })); } catch {}
+      location.reload();
+    };
+    a.querySelector(".nueva__x").onclick = () => a.remove();
+    document.body.append(a);
+  }
 })();

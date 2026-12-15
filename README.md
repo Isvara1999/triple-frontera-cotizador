@@ -26,8 +26,8 @@ Cotizar un evento por chat lleva muchos mensajes: cuántos son, qué comen, con 
 | Sección | Para qué sirve | Mínimo |
 |---|---|---|
 | **Evento** | Burgers o sándwiches para un encuentro, con retiro o envío | 20 unidades |
-| **Vouchers** | Vales para regalarle al equipo, con vista previa | 10 vouchers |
-| **Día del equipo** | Un día fijo de la semana con 10% de descuento para los empleados | 20 burgers |
+| **Vouchers** | Vales para regalarle al equipo, para las 4 clásicas o toda la carta, con vista previa | 10 vouchers |
+| **Día del equipo** | Un día fijo de la semana con descuento para los empleados en toda la carta, con los mismos escalones que los eventos | 20 burgers |
 
 ## Funciones
 
@@ -140,3 +140,7 @@ El código se publica con licencia [MIT](LICENSE). La marca Triple Frontera, sus
 Isvara Rojas Romero. Diseño y desarrollo de este repositorio.
 
 [LinkedIn](https://www.linkedin.com/in/isvara-rojas-romero-53a20a298/) · [GitHub](https://github.com/Isvara1999)
+
+## Aviso de versión nueva
+
+Si se publican cambios mientras alguien tiene el cotizador abierto, aparece arriba el aviso "Hay nuevos cambios en el cotizador" con el botón Actualizar. El cotizador compara las huellas (ETag) de los archivos publicados al volver a la pestaña y cada 5 minutos, así que no hay que tocar nada al publicar. Al actualizar se conserva lo que la persona ya había elegido.

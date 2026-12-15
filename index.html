@@ -153,11 +153,19 @@
               <button type="button" class="chip" data-cant="100">100</button>
             </div>
           </div>
+          <div class="field">Qué burgers pueden elegir
+            <div class="chips" id="vo-cats"></div>
+            <p class="inc-todas" id="vo-cat-nota"></p>
+          </div>
           <div id="vo-tipos" class="opciones dos"></div>
           <p class="nudge" id="vo-nudge" hidden></p>
         </div>
         <div class="card">
-          <h2 class="h2"><i>2</i>Así lo reciben</h2>
+          <h2 class="h2"><i>2</i>Qué pueden elegir</h2>
+          <div id="vo-menu"></div>
+        </div>
+        <div class="card">
+          <h2 class="h2"><i>3</i>Así lo reciben</h2>
           <div id="vo-preview"></div>
         </div>
       </section>
@@ -184,6 +192,9 @@
               <input id="eq-pers" type="number" enterkeyhint="done" inputmode="numeric" min="1" value="30" aria-label="Cantidad de burgers">
               <button type="button" data-act="eq-pers" data-d="5" aria-label="Más 5">+</button>
             </div>
+            <p class="ayuda">Más burgers, más descuento sobre la carta:</p>
+            <ul class="escala" id="eq-escala"></ul>
+            <p class="nudge" id="eq-nudge" hidden></p>
           </div>
         </div>
         <div class="card">
@@ -198,6 +209,10 @@
               <span>Cotizá un pedido para ese día con precio de evento.</span>
             </button>
           </div>
+        </div>
+        <div class="card">
+          <h2 class="h2"><i>3</i>Qué pueden pedir</h2>
+          <div id="eq-menu"></div>
         </div>
       </section>
 

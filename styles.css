@@ -153,13 +153,29 @@ section>.card:last-child{border-bottom:0;margin-bottom:0}
 .px{margin-top:auto;padding-top:6px;display:flex;gap:2px 8px;align-items:baseline;flex-wrap:wrap}
 .px s{color:var(--tinta2);font-size:15px}
 .px strong{color:var(--dorado);font-size:20px}
-.brow{display:grid;grid-template-columns:92px 1fr;grid-template-areas:"f t" "f s";gap:6px 12px;align-items:center;background:var(--papel);border:2px solid var(--linea);border-radius:var(--r);padding:8px}
+.brow{display:grid;grid-template-columns:92px 1fr;grid-template-areas:"f n" "f p" "f s" "d d";gap:4px 12px;align-items:center;background:var(--papel);border:2px solid var(--linea);border-radius:var(--r);padding:8px}
 .brow.on{border-color:#8A6A35}
 .brow img{grid-area:f;width:100%;height:auto;aspect-ratio:1;object-fit:contain}
-.brow>div:not(.stepper){grid-area:t;display:flex;justify-content:space-between;align-items:baseline;gap:2px 8px;flex-wrap:wrap}
+.brow>div:not(.stepper){display:contents}
+.brow b{grid-area:n;align-self:end}
+.brow .px{grid-area:p}
 .brow .stepper{grid-area:s}
 .brow .px{margin:0;padding:0}
 .mezcla{display:grid;gap:8px}
+.bcard small.ing,.brow .ing{display:block;color:var(--tinta2);font-size:14px;line-height:1.35}
+.bcard small.ing{margin-top:6px}
+.ing em{font-style:normal;font-weight:700;color:var(--tinta)}
+.brow .ing{grid-area:d;margin-top:4px;padding:8px 2px 0;border-top:1px solid var(--linea)}
+.field .inc-todas,.field .ayuda{font-weight:400}
+.field .inc-todas{margin:8px 0 4px}
+.field .ayuda{margin:12px 0 8px}
+.veg-nota{margin:10px 0 12px}
+.carta{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.carta li{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+.carta img{width:72px;height:72px;object-fit:contain;background:#000;border-radius:var(--r)}
+.carta b{display:block;font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.04em;text-transform:uppercase;line-height:1;margin-bottom:4px}
+.carta span{display:block;color:var(--tinta2);font-size:14px;line-height:1.4}
+.inc-todas{font-size:14px;line-height:1.4;color:var(--tinta2);margin:-4px 0 10px}
 .estado{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;padding:10px 14px;margin-bottom:10px;font-weight:700;flex-wrap:wrap;background:var(--suave);border-left:5px solid var(--celeste)}
 .estado.mal{border-left-color:#F0788C}
 .linkbtn{color:var(--dorado);text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 4px;font-weight:700}
@@ -222,6 +238,13 @@ details.veg[open] summary::after{content:"−"}
 .simbolos,.pie .paises{width:min(300px,76%);margin:0 auto}
 .simbolos img{width:100%;height:auto;mix-blend-mode:screen}
 .pie .paises{display:grid;grid-template-columns:repeat(3,1fr);margin:2px auto 18px;font-family:var(--display);letter-spacing:.08em;font-size:17px;color:#fff;text-transform:uppercase}
+/* Aviso de versión nueva: arriba, así no tapa la barra de WhatsApp */
+.nueva{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--tinta);color:var(--fondo);border-radius:var(--r);box-shadow:0 14px 30px -10px #000;font-size:16px;line-height:1.25}
+.nueva p{flex:1;min-width:0}
+.nueva button{font:inherit;cursor:pointer;border:0;border-radius:var(--r);min-height:48px}
+.nueva__ok{background:var(--carmin);color:#fff;font-weight:700;padding:0 18px}
+.nueva__ok:active{filter:brightness(.85)}
+.nueva__x{background:transparent;color:var(--fondo);font-size:26px;min-width:44px;padding:0}
 .toast{position:fixed;left:50%;bottom:116px;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:12px 20px;border-radius:var(--r);font-weight:700;z-index:30;max-width:90vw;text-align:center}
 
 .mix-res,.mix-btn--listo,.pie__logro{display:none}
@@ -287,9 +310,14 @@ details.veg[open] summary::after{content:"−"}
   .grid-b{grid-template-columns:repeat(4,1fr)}
   .grid-b.grid-b--dos{grid-template-columns:repeat(2,minmax(0,250px))}
   .mezcla{grid-template-columns:repeat(4,1fr)}
+  .carta{grid-template-columns:repeat(4,1fr);gap:20px 14px}
+  .carta li{grid-template-columns:1fr;align-items:start;align-content:start;gap:10px}
+  .carta img{width:100%;height:auto;aspect-ratio:1}
   .brow{display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;gap:0}
-  .brow>div:not(.stepper){flex-direction:column;justify-content:flex-start;gap:6px;padding:8px 10px 10px;flex:1}
+  .brow>div:not(.stepper){display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:8px 10px 10px;flex:1}
   .brow .px{margin-top:auto}
+  .brow .ing{margin:0;padding:0;border:0}
+  .brow b{align-self:auto}
   .brow .stepper{border-width:2px 0 0;border-radius:0}
   .brow .stepper button{width:38px}
   .campos{grid-template-columns:1fr 1fr}

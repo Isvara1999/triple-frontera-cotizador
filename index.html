@@ -24,6 +24,16 @@
 </head>
 <body>
 
+<section class="tapa" aria-hidden="true">
+  <img class="tapa__logo" src="assets/logo-dorado.png" alt="" width="240" height="120">
+  <img class="tapa__foto" src="assets/hero-triple-frontera.jpg" alt="" width="1000" height="1000">
+  <p class="tapa__sup">Smash burgers de Córdoba · Venezuela, Argentina y Perú</p>
+  <h1 class="tapa__t">Propuesta para <span>tu equipo</span></h1>
+  <p class="tapa__sub">Eventos, vouchers y Día del equipo. Con descuento por cantidad y un precio claro desde el primer momento.</p>
+  <ul class="tapa__chips"><li>Evento</li><li>Vouchers</li><li>Día del equipo</li></ul>
+  <p class="tapa__pie"><span class="js-dir"></span> · <span class="js-ig-txt"></span> · WhatsApp <span class="js-wa-num"></span></p>
+</section>
+
 <div class="portada">
 <header class="top">
   <div class="top__in">
@@ -36,7 +46,7 @@
 
 <section class="hero">
   <h1 class="hero__title">Cruzá la frontera<br><span>con tu equipo</span></h1>
-  <p class="hero__sub">Armá el pedido para tu evento y mirá al toque cuánto ahorran. Desde <span class="js-minimo">20</span> unidades.</p>
+  <p class="hero__sub">Armá el pedido para tu evento y mirá al toque cuánto ahorran. De <span class="js-minimo">20</span> a <span class="js-maximo">100</span> unidades.</p>
   <div class="hero__foto">
     <img src="assets/hero-triple-frontera.jpg" srcset="assets/hero-triple-frontera-520.jpg 520w, assets/hero-triple-frontera.jpg 1000w" sizes="(min-width:960px) 440px, 44vw" alt="La Triple Frontera, smash burger con cheddar y guasacaca" width="1000" height="1000" fetchpriority="high">
   </div>
@@ -46,6 +56,51 @@
   <div class="p-ventas" id="p-ventas"><b id="p-num"></b><span>burgers vendidas, y seguimos sumando</span></div>
   <div class="p-logro" id="p-logro"><b id="p-logro-t"></b><span id="p-logro-d"></span></div>
   <a class="p-ig js-ig" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/></svg><span>Miranos en Instagram <u class="js-ig-txt"></u></span></a>
+</section>
+
+<section class="aviso-lugar" aria-label="Espacios para tu evento">
+  <p class="aviso-lugar__t"><b>¿No tenés dónde hacerlo?</b> También te ofrecemos el lugar.</p>
+  <div class="aviso-lugar__bts">
+    <a class="aviso-lugar__b" href="#espacios"><b>La Casa Universitaria</b><span>Coworking en Nueva Córdoba · hasta <span data-cap="casa">40</span> personas</span></a>
+    <a class="aviso-lugar__b aviso-lugar__b--chico" href="#espacios"><b>Vidón Bar</b><span>Alta Córdoba · hasta <span data-cap="vidon">100</span></span></a>
+  </div>
+</section>
+
+<section class="sec prop" id="propuesta" aria-labelledby="prop-h">
+  <h2 class="sec__h" id="prop-h">Tres formas de cruzar la frontera con tu equipo</h2>
+  <p class="sec__lead">Somos Triple Frontera, smash burgers de Córdoba con sabores de Venezuela, Argentina y Perú. Armamos el pedido a tu medida, con descuento por cantidad y un precio claro desde el primer momento.</p>
+  <div class="cards-3">
+    <article class="pcard">
+      <h3>Evento</h3>
+      <p>Cierre de año, juntada o reunión de equipo. Las burgers que elijan, de <span class="js-minimo">20</span> a <span class="js-maximo">100</span> unidades, con descuento por volumen. Las retirás en el local, las llevamos al lugar o las servimos en el evento.</p>
+      <button type="button" class="cta-sec" data-modo="evento">Cotizar un evento</button>
+    </article>
+    <article class="pcard">
+      <h3>Para tu equipo</h3>
+      <p>Regalá vouchers, el Pase fronterizo, para que cada persona elija su burger. O armá un Día del equipo: un día fijo de la semana con descuento para tus empleados, sin costo para la empresa.</p>
+      <div class="pcard__bts">
+        <button type="button" class="cta-sec" data-modo="voucher">Vouchers</button>
+        <button type="button" class="cta-sec" data-modo="equipo">Día del equipo</button>
+      </div>
+    </article>
+    <article class="pcard">
+      <h3>Agencias y aliados</h3>
+      <p>Si organizás eventos para empresas, sumamos la comida a tu propuesta. Trabajamos con espacios y una agencia aliada para resolver el lugar y la organización.</p>
+      <a class="cta-sec js-wa" target="_blank" rel="noopener" data-msg="Hola, organizo eventos y quiero armar una propuesta con Triple Frontera.">Hablemos</a>
+    </article>
+  </div>
+  <p class="sec__nota"><button type="button" class="linkbtn" data-act="imprimir">Guardar esta propuesta como PDF</button></p>
+</section>
+
+<section class="sec solo-pdf" id="pdf-info" aria-hidden="true">
+  <h2 class="sec__h">Cómo funciona</h2>
+  <ol class="pdf-pasos" id="pdf-pasos"></ol>
+  <div class="cards-3" id="pdf-opciones"></div>
+  <h2 class="sec__h pdf-salto">La carta</h2>
+  <p class="sec__lead">Precios de carta, burger con papas fritas. El descuento por cantidad se aplica sobre estos valores.</p>
+  <div class="pdf-carta" id="pdf-carta"></div>
+  <h2 class="sec__h pdf-ej-h">Ejemplo con La Triple Frontera simple</h2>
+  <div class="pdf-ej" id="pdf-ej"></div>
 </section>
 
 <main class="wrap">
@@ -76,6 +131,7 @@
               <button type="button" class="chip" data-cant="80">80</button>
               <button type="button" class="chip" data-cant="100">100</button>
             </div>
+            <p class="max-nota">De <span class="js-minimo">20</span> a <span class="js-maximo">100</span> unidades. Si necesitan más, escribinos y lo charlamos.</p>
           </div>
 
           <p class="ayuda" id="ev-escala-txt"></p>
@@ -103,9 +159,15 @@
           <div id="ev-builder"></div>
         </div>
 
+        <div class="card" id="ev-lugar-card">
+          <h2 class="h2"><i>3</i>¿Dónde es?</h2>
+          <div id="ev-lugar" class="opciones tres"></div>
+          <div class="lugar-nota" id="ev-lugar-nota" hidden></div>
+        </div>
+
         <div class="card">
-          <h2 class="h2"><i>3</i>¿Cómo lo reciben?</h2>
-          <div class="field">Entrega
+          <h2 class="h2"><i>4</i>¿Cómo lo reciben?</h2>
+          <div class="field" id="ev-entrega-field">Entrega
             <div class="seg" id="ev-entrega" role="radiogroup">
               <button type="button" data-ent="retiro" aria-pressed="true">Retiro en el local</button>
               <button type="button" data-ent="envio" aria-pressed="false">Lo llevan al evento</button>
@@ -116,7 +178,7 @@
         </div>
 
         <div class="card">
-          <h2 class="h2"><i>4</i>Datos del evento</h2>
+          <h2 class="h2"><i>5</i>Datos del evento</h2>
           <div class="campos">
           <label class="field">Empresa o grupo <em>(opcional)</em>
             <input id="empresa" type="text" autocomplete="organization" placeholder="Ej: Equipo de ventas">
@@ -152,10 +214,15 @@
               <button type="button" class="chip" data-cant="50">50</button>
               <button type="button" class="chip" data-cant="100">100</button>
             </div>
+            <p class="max-nota">De <span class="js-min-vo">10</span> a <span class="js-max-vo">100</span> vouchers. Si necesitan más, escribinos y lo charlamos.</p>
           </div>
           <div class="field">Qué burgers pueden elegir
             <div class="chips" id="vo-cats"></div>
             <p class="inc-todas" id="vo-cat-nota"></p>
+          </div>
+          <div class="field">¿Cuánto paga la empresa?
+            <div class="seg" id="vo-aporte" role="group" aria-label="Parte que paga la empresa"></div>
+            <p class="inc-todas" id="vo-aporte-nota"></p>
           </div>
           <div id="vo-tipos" class="opciones dos"></div>
           <p class="nudge" id="vo-nudge" hidden></p>
@@ -186,11 +253,15 @@
               <button type="button" class="chip" data-dia="viernes">Viernes</button>
             </div>
           </div>
-          <div class="field">Cuántas burgers piden <em>(mínimo <span class="js-min-equipo">20</span>)</em>
+          <div class="field">Cuántas burgers piden <em>(de <span class="js-min-equipo">20</span> a <span class="js-max-equipo">100</span>)</em>
             <div class="stepper stepper--big">
               <button type="button" data-act="eq-pers" data-d="-5" aria-label="Menos 5">−</button>
               <input id="eq-pers" type="number" enterkeyhint="done" inputmode="numeric" min="1" value="30" aria-label="Cantidad de burgers">
               <button type="button" data-act="eq-pers" data-d="5" aria-label="Más 5">+</button>
+            </div>
+            <div class="field">¿La empresa aporta algo?
+              <div class="seg" id="eq-aporte" role="group" aria-label="Parte que paga la empresa"></div>
+              <p class="inc-todas" id="eq-aporte-nota"></p>
             </div>
             <p class="ayuda">Más burgers, más descuento sobre la carta:</p>
             <ul class="escala" id="eq-escala"></ul>
@@ -223,6 +294,109 @@
   </div>
 
 </main>
+
+<section class="sec" id="espacios" aria-labelledby="esp-h">
+  <h2 class="sec__h" id="esp-h">Dónde hacerlo</h2>
+  <p class="sec__lead">Si no tenés lugar para el evento, te proponemos estos espacios en Córdoba.</p>
+  <div class="espacios-grid">
+    <article class="espacio espacio--grande">
+      <div class="galeria">
+        <img src="assets/espacios/terraza.jpg" alt="Terraza de La Casa Universitaria con mesas y sillas verdes" width="640" height="426">
+        <img src="assets/espacios/terraza-mesas.jpg" alt="Terraza con mesas altas, banquetas y media sombra" width="640" height="426">
+        <img src="assets/espacios/salon.jpg" alt="Salón luminoso con piso de parquet y mesas" width="640" height="426">
+        <img src="assets/espacios/sala-reuniones.jpg" alt="Sala de reuniones con mesa ovalada y pantalla" width="640" height="426">
+      </div>
+      <div class="espacio__cuerpo">
+        <p class="espacio__tag">Coworking</p>
+        <h3>La Casa Universitaria</h3>
+        <p class="espacio__dato"><b>Nueva Córdoba</b> · Buenos Aires 1120</p>
+        <ul class="espacio__lista">
+          <li>Hasta <b data-cap="casa">50</b> personas</li>
+          <li>Salón, sala de reuniones y terraza con parrilla</li>
+          <li>Terraza: <b>$5.000 por persona</b>, mínimo 10 personas (con menos, $50.000). Se abona aparte a La Casa Universitaria</li>
+          <li>Barra libre opcional, a cotizar según la cantidad de personas</li>
+        </ul>
+        <div class="espacio__bts">
+          <button type="button" class="cta-sec" data-ir-lugar="casa">Cotizar con este lugar</button>
+          <a class="linkbtn" href="https://maps.app.goo.gl/9nE4cHM1CimnkHmt9" target="_blank" rel="noopener">Ver en el mapa</a>
+        </div>
+        <p class="espacio__cred">Fotos: La Casa Universitaria</p>
+      </div>
+    </article>
+    <article class="espacio espacio--mini">
+      <div class="espacio__cuerpo">
+        <h3>Vidón Bar</h3>
+        <p class="espacio__dato"><b>Alta Córdoba</b> · Miguel de Cervantes 725 · hasta <b data-cap="vidon">100</b> personas</p>
+        <p class="espacio__dato">Se pueden consumir nuestras hamburguesas y las bebidas del bar. Para más información, consultar.</p>
+        <div class="espacio__bts">
+          <button type="button" class="cta-sec" data-ir-lugar="vidon">Cotizar con este lugar</button>
+          <a class="linkbtn" href="https://maps.app.goo.gl/tGzFejuxwX6io4gT7" target="_blank" rel="noopener">Ver en el mapa</a>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="aliados" aria-labelledby="ali-h">
+  <h2 class="sec__h" id="ali-h">Aliados</h2>
+  <p class="sec__lead">Con quiénes trabajamos para que tu evento salga redondo.</p>
+  <div class="cards-3">
+    <article class="aliado">
+      <div class="logo-tile logo-tile--alto"><img src="assets/marcas/huella-infinita.png" alt="Huella Infinita" width="555" height="700"></div>
+      <h3>Huella Infinita</h3>
+      <p>Agencia de turismo y eventos para empresas.</p>
+      <a class="linkbtn" href="https://www.instagram.com/soyhuellainfinita/" target="_blank" rel="noopener">@soyhuellainfinita</a>
+    </article>
+    <article class="aliado">
+      <div class="logo-tile"><img src="assets/marcas/la-casa-universitaria.png" alt="La Casa Universitaria" width="953" height="528"></div>
+      <h3>La Casa Universitaria</h3>
+      <p>Espacio en Nueva Córdoba para reuniones y encuentros.</p>
+      <a class="linkbtn" href="https://www.lacasauniversitaria.com.ar/" target="_blank" rel="noopener">lacasauniversitaria.com.ar</a>
+    </article>
+    <article class="aliado">
+      <div class="logo-tile logo-tile--osc"><img src="assets/marcas/vidon-bar.webp" alt="Vidón Bar" width="1000" height="600"></div>
+      <h3>Vidón Bar</h3>
+      <p>Bar en Alta Córdoba con lugar para hasta 100 personas.</p>
+      <a class="linkbtn" href="https://vidonbar.com.ar/" target="_blank" rel="noopener">vidonbar.com.ar</a>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="nos-conocen" aria-labelledby="con-h">
+  <h2 class="sec__h" id="con-h">Dónde nos conocen</h2>
+  <p class="sec__lead">Podés comprobar todo lo que contamos en los sitios oficiales.</p>
+  <div class="cards-3">
+    <article class="aliado">
+      <div class="logo-tile"><img src="assets/marcas/pitch-and-beer.png" alt="Pitch &amp; Beer" width="720" height="347"></div>
+      <p>Participamos de Pitch &amp; Beer con 40 burgers en el evento. Figuramos entre los participantes.</p>
+      <a class="linkbtn" href="https://pitchandbeer.com/" target="_blank" rel="noopener">pitchandbeer.com</a>
+    </article>
+    <article class="aliado">
+      <div class="logo-tile"><img src="assets/marcas/mundial-hamburgueserias.svg" alt="Mundial de Hamburgueserías" width="584" height="320"></div>
+      <p>Llegamos a cuartos de final del Mundial de Hamburgueserías 2026, organizado por @dosgordosporahi.</p>
+      <a class="linkbtn" href="https://mundial2026dgpa.netlify.app/" target="_blank" rel="noopener">mundial2026dgpa.netlify.app</a>
+    </article>
+    <article class="aliado">
+      <div class="logo-tile"><img src="assets/marcas/clickie.png" alt="Clickie" width="180" height="180"></div>
+      <p>Le entregamos 50 burgers al equipo de Clickie y quedaron felices.</p>
+      <a class="linkbtn" href="https://clickie.com.ar/" target="_blank" rel="noopener">clickie.com.ar</a>
+    </article>
+  </div>
+</section>
+
+<section class="sec" id="preguntas" aria-labelledby="faq-h">
+  <h2 class="sec__h" id="faq-h">Preguntas frecuentes</h2>
+  <div class="faq">
+    <details name="faq"><summary>¿Con cuánta anticipación hay que pedir?</summary><p>Con <span class="js-dias">3</span> días hábiles, para encargar a los proveedores. Si es para antes, escribinos y vemos si llegamos.</p></details>
+    <details name="faq"><summary>¿Cuántas unidades puedo pedir?</summary><p>De <span class="js-minimo">20</span> a <span class="js-maximo">100</span>. Para más, escribinos y lo armamos a medida.</p></details>
+    <details name="faq"><summary>¿Cómo se paga?</summary><p>Por transferencia, siempre en dos partes: 50% al reservar y 50% al entregar. La cotización es estimada y la confirmamos con vos por WhatsApp. Si usás un espacio, el alquiler se paga aparte al propio espacio, que cobra y factura su parte.</p></details>
+    <details name="faq"><summary>¿Hay opciones vegetarianas?</summary><p>Sí. Casi todas las burgers tienen versión veggie. Son vegetarianas, no veganas.</p></details>
+    <details name="faq"><summary>¿Pueden llevar las burgers al lugar del evento?</summary><p>Sí. El envío se cotiza aparte, según la distancia. Para 50 unidades o más también podemos servirlas en el evento y contar la historia de Triple Frontera.</p></details>
+    <details name="faq"><summary>¿Y si no tengo dónde hacerlo?</summary><p>Mirá los espacios de arriba, La Casa Universitaria y Vidón Bar. Para más información, escribinos.</p></details>
+  </div>
+</section>
+
+<p class="contacto-pdf" aria-hidden="true"><b>Triple Frontera</b> · <span class="js-dir"></span> · Instagram <span class="js-ig-txt"></span> · WhatsApp <span class="js-wa-num"></span></p>
 
 <footer class="pie">
   <p class="pie__frase">Gracias por confiar en 3 pibes con un sueño</p>

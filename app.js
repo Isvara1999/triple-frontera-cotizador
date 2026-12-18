@@ -9,6 +9,10 @@
   const arriba50 = n => Math.ceil(Math.round(n) / 50) * 50;
   const disc = (carta, pct) => arriba50(carta * (1 - pct));
   const clamp = (v, min, max = 100000) => Math.min(max, Math.max(min, Math.floor(Number(v) || 0)));
+  // Tope por pestaña: arriba de eso no se muestra precio, se consulta por WhatsApp.
+  const topeDe = m => ({ evento: C.maximoEvento, voucher: C.vouchers.maximo, equipo: C.diaEquipo.maximoBurgers })[m];
+  const cantDe = m => ({ evento: S.ev.cant, voucher: S.vo.cant, equipo: S.eq.pers })[m];
+  const esGrande = () => cantDe(S.modo) > topeDe(S.modo);
 
   // ---------- Catálogo ----------
   const ITEMS = [];
@@ -27,9 +31,9 @@
   const S = {
     modo: "evento",
     empresa: "", fecha: "",
-    ev: { cant: 50, tam: "simple", comp: "papas", ent: "retiro", opcion: "mezcla", servido: false, una: CLASICAS[0].key, jyq: C.jyq.variantes[0].id, mix: {}, mixTocado: false, mixAbierto: false, nota: "" },
-    vo: { cant: 25, tipo: "simple", cat: "clasicas", empresa: "", msg: "" },
-    eq: { dia: "martes", pers: 30, empresa: "" },
+    ev: { cant: 50, tam: "simple", comp: "papas", ent: "retiro", lugar: "propio", barra: false, opcion: "mezcla", servido: false, una: CLASICAS[0].key, jyq: C.jyq.variantes[0].id, mix: {}, mixTocado: false, mixAbierto: false, nota: "" },
+    vo: { cant: 25, tipo: "simple", cat: "clasicas", empresa: "", msg: "", aporte: 1 }, // aporte = parte que paga la empresa
+    eq: { dia: "martes", pers: 30, empresa: "", aporte: 0 },
   };
 
   function repartir(n) {
@@ -50,6 +54,11 @@
   }
   const compTxt = () => conGaseosa() ? "con gaseosa, sin papas" : "con papas";
   const recargoServ = sub => Math.max(arriba50(sub * C.servido.recargo), C.servido.minimoMonto);
+  // Alquiler de la terraza (La Casa Universitaria): por persona, con un mínimo de personas.
+  function alquilerDe() {
+    const a = S.ev.lugar === "casa" && C.espacios.casa.alquiler; if (!a) return 0;
+    return Math.max(S.ev.cant, a.minimoPersonas) * a.porPersona;
+  }
   function calcEvento() {
     const e = S.ev, pct = pctEvento(e.cant);
     // Opción 1
@@ -68,7 +77,8 @@
     const jyq = { n: e.cant, v: vj, unit: vj.precio, sub: subJ, cartaTot: vj.carta * e.cant };
     const sel = { una, mezcla, jyq }[e.opcion];
     const serv = servOn() ? recargoServ(sel.sub) : 0;
-    return { pct, una, mezcla, jyq, sel, serv, total: sel.sub + serv, ahorro: sel.cartaTot - sel.sub, cantSel: sel.n };
+    const alq = alquilerDe();
+    return { pct, una, mezcla, jyq, sel, serv, alq, total: sel.sub + serv, ahorro: sel.cartaTot - sel.sub, cantSel: sel.n };
   }
   // Cuánto menos se paga en total llegando al próximo escalón (0 si no conviene o no se puede asegurar)
   function ahorroEnEscalon(r, prox) {
@@ -99,13 +109,20 @@
     const v = S.vo, t = C.vouchers.tipos.find(x => x.id === v.tipo), pct = pctVoucher(v.cant), valor = valorVoucher(v.tipo, v.cat);
     const unit = disc(valor, pct), sub = unit * v.cant;
     const prox = C.vouchers.escalones.find(e => e.desde > v.cant);
-    return { t, pct, valor, unit, total: sub, cartaTot: valor * v.cant, ahorro: valor * v.cant - sub, prox };
+    // Reparto: la empresa paga su parte de cada voucher y la persona el resto al canjear.
+    const emp = parteEmpresa(unit, v.aporte), pers = unit - emp;
+    return { t, pct, valor, unit, sub, emp, pers, total: emp * v.cant, cartaTot: valor * v.cant, ahorro: valor * v.cant - sub, prox };
   }
   function calcEquipo() {
     const pct = pctEsc(S.eq.pers, C.escalonesEvento), ref = byKey(CLASICAS[0].key), carta = ref.precios.simple, nuevo = disc(carta, pct);
     const prox = C.escalonesEvento.find(x => x.desde > S.eq.pers);
-    return { pct, carta, nuevo, ref, prox, ahorroUna: carta - nuevo, ahorroEquipo: (carta - nuevo) * S.eq.pers };
+    const emp = parteEmpresa(nuevo, S.eq.aporte), pers = nuevo - emp;
+    return { pct, carta, nuevo, emp, pers, total: emp * S.eq.pers, ref, prox, ahorroUna: carta - nuevo, ahorroEquipo: (carta - nuevo) * S.eq.pers };
   }
+  // Parte que paga la empresa de un precio (redondeada para arriba a 50) y pagos en dos cuotas.
+  const parteEmpresa = (precio, aporte) => aporte >= 1 ? precio : aporte <= 0 ? 0 : Math.min(precio, arriba50(precio * aporte));
+  const cuotas = total => { const a = arriba50(total * C.pago.senia); return [a, total - a]; };
+  const aportePct = a => Math.round(a * 100) + "%";
 
   // ---------- Fecha ----------
   function diasHabilesHasta(fechaISO) {
@@ -143,7 +160,23 @@
     $("#ev-escala").hidden = esJ;
     $("#ev-escala-txt").textContent = esJ ? `${C.jyq.nombre} tiene precio fijo para eventos, desde ${C.minimoEvento} unidades.` : "Más burgers, más descuento sobre la carta:";
     $("#ev-escala").innerHTML = escs.map((x, k) => `<li class="${k <= act ? "on" : ""} ${k === act ? "aca" : ""}" ${k === act ? 'aria-current="true"' : ""}><b>${Math.round((conGaseosa() ? Math.min(x.pct, C.topeConGaseosa) : x.pct) * 100)}%</b><span>desde ${x.desde}</span></li>`).join("");
-    $("#ev-comp-field").hidden = e.opcion === "jyq";
+    $("#ev-comp-field").hidden = e.opcion === "jyq" || e.lugar === "vidon"; // en Vidón las bebidas son las del bar
+
+    // Dónde es
+    const ES = C.espacios, enSala = e.lugar !== "propio";
+    const opL = (id, nombre, desc) => `<button type="button" class="opcion ${e.lugar === id ? "is-sel" : ""}" data-lugar="${id}" aria-pressed="${e.lugar === id}"><b>${esc(nombre)}</b><span>${esc(desc)}</span></button>`;
+    $("#ev-lugar").innerHTML = opL("propio", "Tu lugar", "Oficina, casa o salón propio.") +
+      opL("casa", ES.casa.nombre, `${ES.casa.zona} · hasta ${ES.casa.capacidad} personas`) +
+      opL("vidon", ES.vidon.nombre, `${ES.vidon.zona} · hasta ${ES.vidon.capacidad} personas`);
+    const ln = $("#ev-lugar-nota"); ln.hidden = !enSala;
+    if (enSala) {
+      const s = ES[e.lugar], pasa = e.cant > s.capacidad;
+      ln.innerHTML = `${pasa ? `<p class="aviso">Para ${e.cant} personas se queda chico: la capacidad es de ${s.capacidad}. Escribinos y vemos otra opción.</p>` : ""}
+        <p>${esc(s.nota)}</p>
+        ${e.lugar === "casa" ? `<button type="button" class="chip chip--barra" data-barra="1" aria-pressed="${e.barra}">Quiero cotizar barra libre</button>` : ""}
+        <a class="linkbtn" href="${esc(s.maps)}" target="_blank" rel="noopener">Ver en el mapa</a>`;
+    }
+    $("#ev-entrega-field").hidden = enSala; // en un espacio aliado las llevamos nosotros
     $$("#ev-comp button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.comp === e.comp)));
     $("#ev-nota").hidden = !e.nota; $("#ev-nota-txt").textContent = e.nota;
     $("#ev-tam-field").hidden = e.opcion === "jyq"; // el JyQ no tiene tamaños
@@ -213,6 +246,8 @@
     $("#vo-cats").innerHTML = C.vouchers.categorias.map(c =>
       `<button type="button" class="chip" data-vcat="${c.id}" aria-pressed="${v.cat === c.id}">${esc(c.nombre)}</button>`).join("");
     $("#vo-cat-nota").textContent = catVoucher().nota;
+    $("#vo-aporte").innerHTML = C.aportes.map(a => `<button type="button" data-vaporte="${a.pct}" aria-pressed="${v.aporte === a.pct}">${esc(a.nombre)}</button>`).join("");
+    $("#vo-aporte-nota").textContent = v.aporte < 1 ? `La empresa paga ${aportePct(v.aporte)} de cada voucher (${money(r.emp)}) y cada persona el resto (${money(r.pers)}) al canjearlo en el local.` : "Los vouchers van por cuenta de la empresa.";
     $("#vo-tipos").innerHTML = C.vouchers.tipos.map(t => {
       const valor = valorVoucher(t.id, v.cat), p = disc(valor, r.pct);
       return `<button type="button" class="opcion ${v.tipo === t.id ? "is-sel" : ""}" data-vtipo="${t.id}" aria-pressed="${v.tipo === t.id}">
@@ -223,7 +258,7 @@
       `Cada persona elige una al canjear el voucher, ${TAM[v.tipo].toLowerCase()} y con papas fritas. ${v.cat === "todas" ? "Vale para cualquiera" : "Vale para estas 4"}, también en versión veggie.`);
     const nudge = $("#vo-nudge");
     if (r.prox) {
-      const menos = v.cant < C.vouchers.minimo ? 0 : Math.max(0, r.total - disc(r.valor, r.prox.pct) * r.prox.desde);
+      const menos = v.cant < C.vouchers.minimo ? 0 : Math.max(0, r.sub - disc(r.valor, r.prox.pct) * r.prox.desde) * v.aporte;
       nudge.hidden = false; nudge.textContent = avisoEscalon(r.prox.desde - v.cant, r.prox.pct, menos); nudge.classList.toggle("nudge--fuerte", menos > 0);
     }
     else nudge.hidden = true;
@@ -252,6 +287,8 @@
     nv.hidden = !r.prox;
     if (r.prox) nv.textContent = `Sumá ${r.prox.desde - S.eq.pers} más y el descuento pasa a ${Math.round(r.prox.pct * 100)}%.`;
     $("#eq-escala").innerHTML = C.escalonesEvento.map(x => `<li class="${S.eq.pers >= x.desde ? "on" : ""} ${r.pct === x.pct ? "aca" : ""}"><b>${Math.round(x.pct * 100)}%</b><span>desde ${x.desde}</span></li>`).join("");
+    $("#eq-aporte").innerHTML = [{ pct: 0, nombre: "Solo descuento" }, ...C.aportes.slice().reverse()].map(a => `<button type="button" data-eaporte="${a.pct}" aria-pressed="${S.eq.aporte === a.pct}">${esc(a.nombre)}</button>`).join("");
+    $("#eq-aporte-nota").textContent = S.eq.aporte > 0 ? `La empresa paga ${aportePct(S.eq.aporte)} de cada burger (${money(r.emp)} en la simple clásica) y cada persona el resto (${money(r.pers)}).` : "Sin aporte: el equipo paga todo con el descuento y a la empresa no le cuesta nada.";
     const pct = Math.round(r.pct * 100);
     $("#eq-menu").innerHTML = carta(ITEMS.filter(i => !i.veggie), `${pct ? `Precios de la simple con ${pct}% de descuento.` : "Precios de carta de la simple."} ${C.incluyenTodas}`, r.pct) +
       `<details class="veg"><summary>Versiones veggie</summary>${C.veggieNota ? `<p class="inc-todas veg-nota">${esc(C.veggieNota)}</p>` : ""}${carta(ITEMS.filter(i => i.veggie), "", r.pct)}</details>`;
@@ -259,7 +296,13 @@
 
   // ---------- Resumen ----------
   function resumen() {
-    const m = S.modo; let L = [], total = 0, ahorro = 0, extra = "", cta = "Reservar por WhatsApp", porPers = "", notas = "", totalTxt = "Total", ahorroTxt = "", titulo = "Tu cotización", ok = true;
+    const m = S.modo;
+    if (esGrande()) return {
+      consulta: true, ok: true, titulo: "Pedido grande", cta: "Consultar por WhatsApp", total: 0, ahorro: 0, extra: "", porPers: "", totalTxt: "", ahorroTxt: "",
+      L: [[m === "voucher" ? "Vouchers" : m === "equipo" ? "Burgers" : "Unidades", String(cantDe(m))]],
+      notas: `Para más de ${topeDe(m)} lo armamos a medida. Escribinos y lo charlamos.`,
+    };
+    let L = [], total = 0, ahorro = 0, extra = "", cta = "Reservar por WhatsApp", porPers = "", notas = "", totalTxt = "Total", ahorroTxt = "", titulo = "Tu cotización", ok = true;
     if (m === "evento") {
       const r = calcEvento(), e = S.ev, s = r.sel;
       const esJyq = e.opcion === "jyq";
@@ -270,8 +313,13 @@
       L.push(["Precio de carta", money(s.cartaTot)]);
       if (!esJyq && r.pct) L.push(["Descuento por volumen", Math.round(r.pct * 100) + "%"]);
       if (servOn()) L.push([C.servido.nombre, money(r.serv)]);
-      if (e.ent === "envio") { L.push(["Envío al evento", "A consultar"]); totalTxt = "Total sin envío"; notas = "El envío se cotiza aparte, según la distancia."; } else L.push(["Retiro en el local", "Sin cargo"]);
+      if (e.lugar !== "propio") L.push(["Lugar", C.espacios[e.lugar].nombre]);
+      // El espacio cobra y factura su parte por separado: no entra en el total de Triple Frontera.
+      if (e.lugar === "casa") { L.push(["Terraza, se abona a La Casa Uni", money(r.alq)]); if (e.barra) L.push(["Barra libre", "A cotizar"]); }
+      if (e.ent === "envio") { L.push([e.lugar !== "propio" ? "Llevamos las burgers al lugar" : "Envío al evento", "A consultar"]); totalTxt = "Total sin envío"; notas = "El envío se cotiza aparte, según la distancia."; } else L.push(["Retiro en el local", "Sin cargo"]);
       L.push(["Forma de pago", C.formaDePago]);
+      { const [a, b] = cuotas(r.total); L.push([`${aportePct(C.pago.senia)} al reservar`, money(a)], [`${aportePct(1 - C.pago.senia)} al entregar`, money(b)]); }
+      if (e.lugar === "casa") notas = (notas ? notas + " " : "") + "El alquiler de la terraza lo cobra y factura La Casa Universitaria por separado.";
       total = r.total; ahorro = r.ahorro; if (servOn()) ahorroTxt = " en la comida";
       if (r.cantSel > 0) porPers = `Son ${money(total / r.cantSel)} por persona${esJyq ? "" : ", " + compTxt()}${e.ent === "envio" ? ", sin el envío" : ""}.`;
       if (e.opcion === "mezcla" && r.mezcla.falta !== 0) { ok = false; const f = r.mezcla.falta, k = Math.abs(f); notas = `Te ${f > 0 ? "falta" : "sobra"}${k > 1 ? "n" : ""} ${k} ${k > 1 ? "burgers" : "burger"} para llegar justo a ${e.cant}.`; }
@@ -281,46 +329,62 @@
       L.push([`${v.cant} vouchers ${TAM[v.tipo].toLowerCase()} + papas · ${catVoucher().nombre.toLowerCase()}`, money(r.total)]);
       L.push(["Precio de carta", money(r.cartaTot)]);
       if (r.pct) L.push(["Descuento por cantidad", Math.round(r.pct * 100) + "%"]);
+      if (v.aporte < 1) L.push(["La empresa paga", `${aportePct(v.aporte)} · ${money(r.emp)} c/u`], ["Cada persona paga al canjear", money(r.pers)]);
       L.push(["Forma de pago", C.formaDePago]);
-      total = r.total; ahorro = r.ahorro; if (v.cant > 0) porPers = `Son ${money(r.unit)} por voucher.`;
+      { const [a, b] = cuotas(r.total); L.push([`${aportePct(C.pago.senia)} al reservar`, money(a)], [`${aportePct(1 - C.pago.senia)} al entregar`, money(b)]); }
+      total = r.total; ahorro = r.ahorro; totalTxt = v.aporte < 1 ? "Paga la empresa" : "Total";
+      if (v.cant > 0) porPers = v.aporte < 1 ? `Cada voucher vale ${money(r.unit)}: la empresa pone ${money(r.emp)} y cada persona ${money(r.pers)}.` : `Son ${money(r.unit)} por voucher.`;
       if (v.cant < C.vouchers.minimo) { ok = false; notas = `El mínimo es de ${C.vouchers.minimo} vouchers.`; }
     } else {
       const r = calcEquipo(), q = S.eq; titulo = "Día del equipo";
       L.push([`Todos los ${q.dia}`, r.pct ? Math.round(r.pct * 100) + "% de descuento" : `Desde ${C.diaEquipo.minimoBurgers} burgers`]);
       if (r.pct) L.push([`Ej.: ${r.ref.nombre} simple`, `${money(r.carta)} → ${money(r.nuevo)}`]);
-      L.push(["Costo para la empresa", "$0"]);
-      total = 0; ahorro = r.ahorroEquipo;
-      if (r.ahorroEquipo > 0) extra = `<p class="porpers">Con ${q.pers} burgers simples clásicas, el equipo ahorra ${money(r.ahorroEquipo)}. El descuento vale para toda la carta, también veggie.</p>`;
+      if (q.aporte > 0) L.push(["La empresa paga", `${aportePct(q.aporte)} · ${money(r.emp)} por burger`], ["Cada persona paga", money(r.pers)]);
+      L.push(["Costo para la empresa", q.aporte > 0 ? money(r.total) : "$0"]);
+      if (q.aporte > 0) { const [a, b] = cuotas(r.total); L.push([`${aportePct(C.pago.senia)} al reservar`, money(a)], [`${aportePct(1 - C.pago.senia)} al terminar`, money(b)]); }
+      total = r.total; ahorro = r.ahorroEquipo; totalTxt = "Aporte de la empresa";
+      if (q.aporte > 0) extra = `<p class="porpers">La empresa cubre ${money(r.emp)} de cada burger simple clásica (${q.pers} burgers) y cada persona paga ${money(r.pers)}. El descuento vale para toda la carta, también veggie.</p>`;
+      else if (r.ahorroEquipo > 0) extra = `<p class="porpers">Con ${q.pers} burgers simples clásicas, el equipo ahorra ${money(r.ahorroEquipo)}. El descuento vale para toda la carta, también veggie.</p>`;
       cta = "Armar el día del equipo";
       if (q.pers < C.diaEquipo.minimoBurgers) { ok = false; notas = `El mínimo es de ${C.diaEquipo.minimoBurgers} burgers.`; }
     }
-    return { L, total, ahorro, extra, cta, porPers, notas, totalTxt, ahorroTxt, titulo, ok };
+    return { L, total, ahorro, extra, cta, porPers, notas, totalTxt, ahorroTxt, titulo, ok, conAporte: m === "equipo" && S.eq.aporte > 0, equipoMsg: m !== "evento" };
   }
   let selloPrevio = null;
   function renderResumen() {
-    const R = resumen(), eq = S.modo === "equipo";
+    const R = resumen(), eq = S.modo === "equipo" && !R.conAporte; // eq = Día del equipo sin aporte: la empresa paga $0
     $("#resumen").innerHTML = `<h2>${R.titulo}</h2>
       <ul class="lineas">${R.L.map(l => `<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span></li>`).join("")}</ul>
-      ${eq ? "" : `<div class="total"><span>${R.totalTxt}</span><strong>${money(R.total)}</strong></div>`}
-      ${R.ahorro > 0 ? `<div class="sello ${R.ahorro !== selloPrevio ? "golpe" : ""}">${eq ? "El equipo ahorra" : "Ahorrás"} ${money(R.ahorro)}${R.ahorroTxt}</div>` : ""}
+      ${eq || R.consulta ? "" : `<div class="total"><span>${R.totalTxt}</span><strong>${money(R.total)}</strong></div>`}
+      ${R.ahorro > 0 ? `<div class="sello ${R.ahorro !== selloPrevio ? "golpe" : ""}">${S.modo === "equipo" ? "El equipo ahorra" : "Ahorrás"} ${money(R.ahorro)}${R.ahorroTxt}</div>` : ""}
       ${R.extra}${R.porPers ? `<p class="porpers">${R.porPers}</p>` : ""}
       ${R.notas ? `<p class="notas">${esc(R.notas)}</p>` : ""}
       <button type="button" class="cta" id="cta-main" ${R.ok ? "" : "disabled"}>${R.cta}</button>
       ${C.contacto ? `<p class="contacto">Hablás directo con <b>${esc(C.contacto)}</b>. El mensaje ya va armado con todo el detalle.</p>` : ""}
-      <button type="button" class="cta-sec" id="cta-copy">Copiar cotización</button>`;
+      <button type="button" class="cta-sec" id="cta-copy">Copiar cotización</button>
+      ${R.equipoMsg && R.ok && !R.consulta ? `<button type="button" class="cta-sec" id="cta-eq">Copiar mensaje para tu equipo</button>` : ""}`;
     selloPrevio = R.ahorro;
-    $("#bar").innerHTML = `<button type="button" class="bar__t" data-act="ver-detalle"><small>${!R.ok ? esc(R.notas) : eq ? "La empresa paga $0 · el equipo ahorra" : R.totalTxt + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${eq && R.ok ? money(R.ahorro) : eq ? "$0" : money(R.total)} <i>${R.ok ? "Ver detalle" : "Completar"}</i></strong></button>
-      <button type="button" class="cta" id="cta-bar" ${R.ok ? "" : "disabled"}>${eq ? "Armar" : "Reservar"}</button>`;
+    $("#bar").innerHTML = `<button type="button" class="bar__t" data-act="ver-detalle"><small>${R.consulta ? "Pedido grande" : !R.ok ? esc(R.notas) : eq ? "La empresa paga $0 · el equipo ahorra" : R.totalTxt + (R.ahorro > 0 && !R.ahorroTxt ? " · ahorrás " + money(R.ahorro) : "")}</small><strong>${R.consulta ? "Consultanos" : eq && R.ok ? money(R.ahorro) : eq ? "$0" : money(R.total)} <i>${R.ok ? "Ver detalle" : "Completar"}</i></strong></button>
+      <button type="button" class="cta" id="cta-bar" ${R.ok ? "" : "disabled"}>${R.consulta ? "Consultar" : eq ? "Armar" : "Reservar"}</button>`;
   }
 
   // ---------- Mensaje de WhatsApp ----------
   function mensaje() {
     const m = S.modo, out = [], hola = `¡Hola${C.contacto ? " " + C.contacto : ""}!`;
+    if (esGrande()) {
+      const que = { evento: "unidades para un evento", voucher: "vouchers", equipo: "burgers para un día del equipo" }[m];
+      const emp = ({ evento: S.empresa, voucher: S.vo.empresa, equipo: S.eq.empresa })[m].trim();
+      out.push(`${hola} Quiero consultar por un pedido grande: ${cantDe(m)} ${que}.`, "");
+      if (emp) out.push("*Empresa:* " + emp);
+      if (m === "evento" && S.fecha) out.push("*Fecha:* " + S.fecha.split("-").reverse().join("/"));
+      return out.join("\n");
+    }
     if (m === "evento") {
       const e = S.ev, r = calcEvento(), emp = S.empresa.trim(), esJyq = e.opcion === "jyq";
       out.push(`${hola} Quiero reservar ${esJyq ? C.jyq.nombre : "burgers"} para un evento en Triple Frontera.`, "");
       if (emp) out.push("*Empresa o grupo:* " + emp);
       out.push("*Fecha:* " + (S.fecha ? S.fecha.split("-").reverse().join("/") : "a definir"));
+      if (e.lugar !== "propio") { const s = C.espacios[e.lugar]; out.push(`*Lugar:* ${s.nombre}, ${[s.dir, s.zona].filter(Boolean).join(", ")}`); if (e.lugar === "casa") { out.push(`*Alquiler de la terraza:* ${money(r.alq)} (se abona aparte a La Casa Universitaria)`); if (e.barra) out.push("*Barra libre:* quiero que me coticen, para " + e.cant + " personas"); } }
       out.push("*Entrega:* " + (e.ent === "envio" ? "en el evento (envío a consultar según la distancia)" : `retiro en el local (${C.direccion})`));
       if (e.nota) out.push(e.nota);
       out.push("", "*Detalle del pedido*");
@@ -335,31 +399,48 @@
       if (servOn()) out.push(`Comida: ${money(r.sel.sub)}`, `${C.servido.nombre}: ${money(r.serv)}`);
       out.push(`*Total estimado${e.ent === "envio" ? " sin envío" : ""}: ${money(r.total)}*`);
       if (r.ahorro > 0) out.push(`Ahorro contra la carta${servOn() ? " en la comida" : ""}: ${money(r.ahorro)}`);
-      out.push("*Forma de pago:* " + C.formaDePago.toLowerCase());
+      out.push("*Forma de pago:* " + C.formaDePago.toLowerCase() + ", " + pagoTxt(r.total));
     } else if (m === "voucher") {
       const r = calcVoucher(), v = S.vo;
       out.push(`${hola} Quiero comprar vouchers de Triple Frontera para mi equipo.`, "");
       if (v.empresa.trim()) out.push("*Empresa:* " + v.empresa.trim());
       if (v.msg.trim()) out.push("*Mensaje en el voucher:* " + v.msg.trim());
       out.push("*Detalle del pedido*", `- ${v.cant} vouchers de burger ${TAM[v.tipo].toLowerCase()} + papas, a elección ${v.cat === "todas" ? "de toda la carta" : "entre las 4 clásicas"}: ${money(r.unit)} c/u`);
-      out.push(`Descuento por cantidad: ${Math.round(r.pct * 100)}%`, "", `*Total estimado: ${money(r.total)}*`);
+      out.push(`Descuento por cantidad: ${Math.round(r.pct * 100)}%`);
+      if (v.aporte < 1) out.push(`La empresa paga el ${aportePct(v.aporte)} (${money(r.emp)} c/u) y cada persona paga ${money(r.pers)} al canjear`);
+      out.push("", `*Total estimado${v.aporte < 1 ? " a pagar por la empresa" : ""}: ${money(r.total)}*`);
       if (r.ahorro > 0) out.push(`Ahorro contra la carta: ${money(r.ahorro)}`);
-      out.push("*Forma de pago:* " + C.formaDePago.toLowerCase());
+      out.push("*Forma de pago:* " + C.formaDePago.toLowerCase() + ", " + pagoTxt(r.total));
     } else {
       const r = calcEquipo(), q = S.eq;
       out.push(`${hola} Quiero armar un día del equipo con descuento en Triple Frontera.`, "");
       if (q.empresa.trim()) out.push("*Empresa:* " + q.empresa.trim());
       out.push(`*Día:* todos los ${q.dia}`, `*Cantidad:* ${q.pers} burgers`, `*Descuento:* ${Math.round(r.pct * 100)}% sobre toda la carta`);
+      if (q.aporte > 0) out.push(`*La empresa paga:* ${aportePct(q.aporte)} (${money(r.emp)} por burger simple clásica); cada persona paga ${money(r.pers)}`, `*Costo estimado para la empresa:* ${money(r.total)}`, "*Forma de pago:* " + C.formaDePago.toLowerCase() + ", " + pagoTxt(r.total));
     }
     return out.join("\n");
+  }
+  const pagoTxt = total => { const [a, b] = cuotas(total); return `${aportePct(C.pago.senia)} al reservar (${money(a)}) y ${aportePct(1 - C.pago.senia)} al entregar (${money(b)})`; };
+  // Texto para que la empresa se lo pase a su equipo
+  function mensajeEquipo() {
+    const dir = C.direccion;
+    if (S.modo === "voucher") {
+      const r = calcVoucher(), v = S.vo, quien = v.empresa.trim() || "La empresa";
+      return `¡Hola equipo! ${quien} nos invita a cruzar la frontera con Triple Frontera: un Pase fronterizo para 1 burger ${TAM[v.tipo].toLowerCase()} con papas, ${v.cat === "todas" ? "a elección de toda la carta" : "a elección entre las 4 clásicas"}.` +
+        (v.aporte < 1 ? ` La empresa pone ${money(r.emp)} y vos solo ${money(r.pers)}, que pagás al canjearlo.` : " Va por cuenta de la empresa.") +
+        ` Canjealo en ${dir}. ${C.vouchers.validez}.${v.msg.trim() ? "\n" + v.msg.trim() : ""}`;
+    }
+    const r = calcEquipo(), q = S.eq, quien = q.empresa.trim() || "la empresa";
+    return `¡Hola equipo! Todos los ${q.dia} tenemos beneficio en Triple Frontera (${dir}): ${Math.round(r.pct * 100)}% de descuento sobre la carta` +
+      (q.aporte > 0 ? `, y ${quien} suma ${money(r.emp)} por burger: ${r.ref.nombre} simple te sale ${money(r.pers)} en vez de ${money(r.carta)}.` : `: ${r.ref.nombre} simple te sale ${money(r.nuevo)} en vez de ${money(r.carta)}.`);
   }
   function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
   function enviar() {
     const base = C.whatsapp ? `https://wa.me/${C.whatsapp}` : "https://wa.me/";
     window.open(`${base}?text=${encodeURIComponent(mensaje())}`, "_blank", "noopener");
   }
-  async function copiar() {
-    try { await navigator.clipboard.writeText(mensaje()); toast("Cotización copiada"); }
+  async function copiar(texto = mensaje(), aviso = "Cotización copiada") {
+    try { await navigator.clipboard.writeText(texto); toast(aviso); }
     catch { toast("No se pudo copiar"); }
   }
 
@@ -400,9 +481,20 @@
     const t = ev.target.closest("button"); if (!t) return;
     const d = t.dataset;
     if (d.modo) { S.modo = d.modo; render(); irAlInicio(); return; }
-    if (d.act === "ev-cant") return setCantEvento(S.ev.cant + Number(d.d));
-    if (d.act === "vo-cant") { S.vo.cant = clamp(S.vo.cant + Number(d.d), C.vouchers.minimo); setVal("#vo-cant", S.vo.cant); return render(); }
-    if (d.act === "eq-pers") { S.eq.pers = clamp(S.eq.pers + Number(d.d), C.diaEquipo.minimoBurgers); setVal("#eq-pers", S.eq.pers); return render(); }
+    if (d.act === "ev-cant") return setCantEvento(Math.min(S.ev.cant + Number(d.d), C.maximoEvento));
+    if (d.act === "vo-cant") { S.vo.cant = clamp(S.vo.cant + Number(d.d), C.vouchers.minimo, C.vouchers.maximo); setVal("#vo-cant", S.vo.cant); return render(); }
+    if (d.act === "eq-pers") { S.eq.pers = clamp(S.eq.pers + Number(d.d), C.diaEquipo.minimoBurgers, C.diaEquipo.maximoBurgers); setVal("#eq-pers", S.eq.pers); return render(); }
+    if (d.vaporte) { S.vo.aporte = Number(d.vaporte); return render(); }
+    if (d.eaporte !== undefined) { S.eq.aporte = Number(d.eaporte); return render(); }
+    if (t.id === "cta-eq") return copiar(mensajeEquipo(), "Mensaje copiado");
+    if (d.barra) { S.ev.barra = !S.ev.barra; return render(); }
+    if (d.act === "imprimir") return window.print();
+    if (d.lugar || d.irLugar) { // elegir un espacio implica que las llevamos nosotros; en Vidón las bebidas son del bar
+      const l = d.lugar || d.irLugar; S.ev.lugar = l;
+      if (l !== "propio") { S.ev.ent = "envio"; if (l === "vidon") S.ev.comp = "papas"; }
+      if (d.irLugar) { S.modo = "evento"; render(); return irA($("#ev-lugar-card")); }
+      return render();
+    }
     if (d.act === "abrir-mix") { S.ev.mixAbierto = true; return render(); }
     if (d.act === "cerrar-mix") { S.ev.mixAbierto = false; render(); return irA($("#ev-builder")); }
     if (d.act === "ver-detalle") return irA(resumen().ok ? $("#resumen") : S.modo === "evento" && S.ev.cant >= C.minimoEvento ? $("#ev-builder") : $(`[data-panel="${S.modo}"]`));
@@ -492,9 +584,18 @@
   $("#p-logro-t").textContent = C.logro.titulo; $("#p-logro-d").textContent = C.logro.detalle; $("#p-logro").hidden = !C.logro.titulo;
   $("#pie-logro").textContent = C.logro.titulo ? `${C.logro.titulo}. ${C.logro.detalle}` : "";
   $("#foot-dir").textContent = C.direccion;
+  $$(".js-dir").forEach(x => x.textContent = C.direccion);
+  $$(".js-wa-num").forEach(x => x.textContent = C.whatsapp.replace(/^(\d{2})(\d)(\d{4})(\d+)$/, "+$1 $2 $3 $4"));
   const hoy = new Date(); $("#fecha").min = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map(n => String(n).padStart(2, "0")).join("-");
   $$(".js-minimo").forEach(x => x.textContent = C.minimoEvento);
   $$(".js-min-equipo").forEach(x => x.textContent = C.diaEquipo.minimoBurgers);
+  $$(".js-dias").forEach(x => x.textContent = DIAS_HAB);
+  $$("[data-cap]").forEach(x => x.textContent = C.espacios[x.dataset.cap].capacidad);
+  $$(".js-wa").forEach(a => a.href = (C.whatsapp ? `https://wa.me/${C.whatsapp}` : "https://wa.me/") + "?text=" + encodeURIComponent(a.dataset.msg));
+  $$(".js-maximo").forEach(x => x.textContent = C.maximoEvento);
+  $$(".js-min-vo").forEach(x => x.textContent = C.vouchers.minimo);
+  $$(".js-max-vo").forEach(x => x.textContent = C.vouchers.maximo);
+  $$(".js-max-equipo").forEach(x => x.textContent = C.diaEquipo.maximoBurgers);
   initMarca();
   restaurar();
   render();
@@ -511,6 +612,7 @@
     // Lo que ya no exista en la versión nueva vuelve a su valor por defecto
     if (!["evento", "voucher", "equipo"].includes(S.modo)) S.modo = "evento";
     if (!byKey(S.ev.una)) S.ev.una = CLASICAS[0].key;
+    if (S.ev.lugar !== "propio" && !C.espacios[S.ev.lugar]) S.ev.lugar = "propio";
     if (!C.vouchers.categorias.some(x => x.id === S.vo.cat)) S.vo.cat = C.vouchers.categorias[0].id;
     if (!C.vouchers.tipos.some(x => x.id === S.vo.tipo)) S.vo.tipo = C.vouchers.tipos[0].id;
     if (!C.jyq.variantes.some(x => x.id === S.ev.jyq)) S.ev.jyq = C.jyq.variantes[0].id;
@@ -547,4 +649,49 @@
     a.querySelector(".nueva__x").onclick = () => a.remove();
     document.body.append(a);
   }
+
+  // Contenido extra que solo aparece en el PDF (se arma desde config.js).
+  (function pdfInfo() {
+    const pct = x => Math.round(x * 100) + "%";
+    const esc2 = a => a.map(x => `<li>${x}</li>`).join("");
+    const esc_ = C.escalonesEvento, V = C.vouchers;
+    const rango = (arr, i, max) => i < arr.length - 1 ? `${arr[i].desde} a ${arr[i + 1].desde - 1}` : `${arr[i].desde} a ${max}`;
+    const tabla = (arr, max, unidad) => arr.map((e, i) => `${rango(arr, i, max)} ${unidad}: <b>${pct(e.pct)}</b> de descuento`);
+    $("#pdf-pasos").innerHTML = [
+      ["Elegí", "Evento, vouchers para tu equipo o Día del equipo."],
+      ["Cotizá", "Armás el pedido en la web y ves al instante el precio y cuánto ahorrás."],
+      ["Reservá", `Confirmamos por WhatsApp con ${DIAS_HAB} días hábiles de anticipación. Se abona el ${pct(C.pago.senia)} para reservar.`],
+      ["Disfrutá", `Entregamos o servimos las burgers y se abona el ${pct(1 - C.pago.senia)} restante. Pago por transferencia.`],
+    ].map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("");
+    const opc = [
+      ["Evento", [
+        `De ${C.minimoEvento} a ${C.maximoEvento} burgers, las que elijan, con papas.`,
+        ...tabla(esc_, C.maximoEvento, "burgers"),
+        "Las retirás en el local o las llevamos al lugar (envío a cotizar según la distancia).",
+        `Opción "${C.servido.nombre}": ${C.servido.desc} Desde ${C.servido.minimoUnidades} unidades.`,
+      ]],
+      ["Vouchers", [
+        `El Pase fronterizo: de ${V.minimo} a ${V.maximo} vouchers para regalar, cada persona elige su burger.`,
+        ...tabla(V.escalones, V.maximo, "vouchers"),
+        "Simple o doble con papas, las 4 clásicas o toda la carta.",
+        V.validez + ". La empresa puede pagar todo o una parte, y cada persona el resto al canjear.",
+      ]],
+      ["Día del equipo", [
+        `Un día fijo de la semana con descuento para tus empleados, de ${C.diaEquipo.minimoBurgers} a ${C.diaEquipo.maximoBurgers} burgers.`,
+        "Mismo descuento por cantidad que en eventos.",
+        "Sin costo para la empresa, o con un aporte: puede cubrir 50%, 70% o 100% de cada burger.",
+      ]],
+    ];
+    $("#pdf-opciones").innerHTML = opc.map(([t, l]) => `<article class="pcard"><h3>${t}</h3><ul class="pdf-lista">${esc2(l)}</ul></article>`).join("");
+    const filas = C.variedades.map(v => `<article class="pdf-burger"><img src="${esc(v.foto)}" alt="${esc(v.nombre)}" width="160" height="160"><div><h3>${esc(v.nombre)}</h3><p>${esc(v.desc)}</p><p class="pdf-precios">Simple <b>${money(v.precios.simple)}</b> · Doble <b>${money(v.precios.doble)}</b> · Triple <b>${money(v.precios.triple)}</b></p>${v.veggie ? `<p class="pdf-veggie">Versión veggie desde ${money(v.veggie.simple)}</p>` : ""}</div></article>`);
+    filas.push(`<article class="pdf-burger"><img src="${esc(C.jyq.foto)}" alt="${esc(C.jyq.nombre)}" width="160" height="160"><div><h3>${esc(C.jyq.nombre)}</h3><p>${esc(C.jyq.desc)}</p><p class="pdf-precios">${C.jyq.variantes.map(x => `${esc(x.nombre)} <b>${money(x.precio)}</b>`).join(" · ")}</p></div></article>`);
+    $("#pdf-carta").innerHTML = filas.join("");
+    const base = C.variedades[0].precios.simple;
+    $("#pdf-ej").innerHTML = esc_.map(e => { const u = disc(base, e.pct); return `<div class="pdf-ej__c"><b>${e.desde} burgers</b><span>Carta ${money(base * e.desde)}</span><span>Descuento ${pct(e.pct)}</span><strong>${money(u * e.desde)}</strong><span>${money(u)} cada una · ahorrás ${money((base - u) * e.desde)}</span></div>`; }).join("");
+  })();
+
+  // El PDF muestra todas las respuestas, aunque el acordeón esté cerrado.
+  let abiertas = [];
+  window.addEventListener("beforeprint", () => { abiertas = [...document.querySelectorAll(".faq details")].filter(x => x.open); document.querySelectorAll(".faq details").forEach(x => { x.open = true; }); });
+  window.addEventListener("afterprint", () => { document.querySelectorAll(".faq details").forEach(x => { x.open = abiertas.includes(x); }); });
 })();

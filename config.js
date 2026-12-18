@@ -18,6 +18,7 @@ window.TF_CONFIG = {
   // De las propuestas: variedades y cantidades a más tardar 3 días hábiles antes.
   anticipacionDiasHabiles: 3,
   minimoEvento: 20,
+  maximoEvento: 100, // Más de esto no se cotiza acá: se consulta por WhatsApp.
 
   // Burger sin papas y con gaseosa = carta - papas + gaseosa (precios sueltos de carta, 10/12/2026).
   precioPapas: 2900,
@@ -34,6 +35,14 @@ window.TF_CONFIG = {
   },
 
   formaDePago: "Transferencia",
+  // Siempre en dos cuotas: senia = parte que se paga al reservar; el resto, al entregar.
+  pago: { senia: 0.5 },
+  // Cuánto de cada voucher / burger del Día del equipo paga la empresa; el resto lo paga cada persona.
+  aportes: [
+    { pct: 1, nombre: "100%" },
+    { pct: 0.7, nombre: "70%" },
+    { pct: 0.5, nombre: "50%" },
+  ],
 
   // Descuento por volumen sobre la carta (burgers). Igual para una o varias variedades.
   escalonesEvento: [
@@ -46,6 +55,7 @@ window.TF_CONFIG = {
   // Escalones por cantidad de vouchers.
   vouchers: {
     minimo: 10,
+    maximo: 100,
     escalones: [
       { desde: 10, pct: 0.05 },
       { desde: 25, pct: 0.1 },
@@ -64,7 +74,7 @@ window.TF_CONFIG = {
   },
 
   // Descuento semanal para empleados (lunes a viernes). Usa los mismos escalones que los eventos.
-  diaEquipo: { minimoBurgers: 20 },
+  diaEquipo: { minimoBurgers: 20, maximoBurgers: 100 },
 
   // Variedades. precios = carta (burger con papas). veggie = versión veggie (opcional).
   // unaVariedad: entra en la Opción 1 (las 4 clásicas de las propuestas).
@@ -103,6 +113,16 @@ window.TF_CONFIG = {
       { id: "sandwich", nombre: "Sándwich", carta: 4000, precio: 3500 },
       { id: "combo", nombre: "Sándwich + gaseosa", carta: 6000, precio: 5500 },
     ],
+  },
+
+  // Espacios aliados para el evento. capacidad = personas.
+  espacios: {
+    casa: { nombre: "La Casa Universitaria", zona: "Nueva Córdoba", dir: "Buenos Aires 1120", capacidad: 40, maps: "https://maps.app.goo.gl/9nE4cHM1CimnkHmt9",
+      // Terraza: precio por persona con un mínimo de personas (con menos de 10 se paga el mínimo: $50.000).
+      alquiler: { porPersona: 5000, minimoPersonas: 10 },
+      nota: "Terraza: $5.000 por persona, mínimo 10 personas (con menos, $50.000). Se abona aparte a La Casa Universitaria, que cobra y factura su parte. Barra libre opcional, a cotizar según la cantidad de personas." },
+    vidon: { nombre: "Vidón Bar", zona: "Alta Córdoba", dir: "Miguel de Cervantes 725", capacidad: 100, maps: "https://maps.app.goo.gl/tGzFejuxwX6io4gT7",
+      nota: "Se pueden consumir nuestras hamburguesas y las bebidas del bar. Para más información, consultar." },
   },
 
   // Personalización por marca: abrir el link con ?marca=miempresa

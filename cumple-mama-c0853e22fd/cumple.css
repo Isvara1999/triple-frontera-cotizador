@@ -1,0 +1,105 @@
+@font-face{font-family:"Bebas Neue";src:url("../assets/fonts/BebasNeue-Regular.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"Barlow";src:url("../assets/fonts/Barlow-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Barlow";src:url("../assets/fonts/Barlow-SemiBold.woff2") format("woff2");font-weight:600 700;font-display:swap}
+:root{--fondo:#0D0907;--papel:#1B1310;--suave:#2B1E17;--linea:#4D392B;--tinta:#FBF1DF;--tinta2:#CDB9A0;--carmin:#A8233D;--dorado:#EDB93A;--celeste:#7CC7EC;--rojo:#E2465C}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:400 16px/1.5 "Barlow",system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.02em;margin:0;line-height:1}
+b{font-weight:700}
+.wrap{max-width:640px;margin:0 auto;padding:0 18px 24px}
+.chico{font-size:.88rem;color:var(--tinta2);margin:.4rem 0}
+
+.tapa{text-align:center;padding:36px 18px 28px;background:radial-gradient(circle at 50% 0,#3a1a16,var(--fondo) 70%)}
+.tapa__logo{width:120px;height:auto;margin:0 auto 14px;display:block}
+.tag{display:inline-block;margin:0 0 10px;padding:4px 12px;border:1px solid var(--dorado);border-radius:99px;color:var(--dorado);font-weight:600;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase}
+.tapa h1{font-size:clamp(2.6rem,12vw,4.4rem)}
+.tapa h1 span{color:var(--dorado)}
+.lead{max-width:34ch;margin:12px auto 0;color:var(--tinta2)}
+.para{margin:14px auto 0;font-weight:700;color:var(--dorado)}
+.datos{display:grid;gap:10px;max-width:420px;margin:18px auto 0;text-align:left}
+.datos label{font-size:.8rem;color:var(--tinta2)}
+.datos input{display:block;width:100%;margin-top:4px;padding:10px 12px;background:var(--papel);color:var(--tinta);border:1px solid var(--linea);border-radius:10px;font:inherit}
+.tapa__foto{display:block;width:min(100%,380px);height:auto;margin:22px auto 0;border-radius:18px;border:1px solid var(--linea)}
+
+.bloque{margin-top:26px;padding:18px;background:var(--papel);border:1px solid var(--linea);border-radius:18px}
+.bloque h2{font-size:1.9rem;color:var(--dorado);margin-bottom:6px}
+.tam{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.tam__b{padding:11px;border:1px solid var(--linea);background:var(--suave);color:var(--tinta);border-radius:12px;font:600 1rem "Barlow",sans-serif;cursor:pointer}
+.tam__b[aria-pressed="true"]{background:var(--dorado);color:#1b1310;border-color:var(--dorado)}
+.lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fila{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px;background:var(--suave);border-radius:14px}
+.fila img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.fila__txt{display:grid;gap:1px;min-width:0}
+.fila__desc{font-size:.8rem;color:var(--tinta2);line-height:1.25}
+.px{font-size:.85rem;color:var(--tinta2)}
+.px b{color:var(--tinta)}
+.px s{opacity:.7}
+.cont{display:flex;align-items:center;gap:6px}
+.cont__b{width:36px;height:36px;border-radius:50%;border:1px solid var(--dorado);background:transparent;color:var(--dorado);font:700 1.3rem/1 "Barlow",sans-serif;cursor:pointer}
+.cont__n{min-width:1.6em;text-align:center;font-weight:700;font-size:1.1rem}
+.sug{margin:10px 0 12px;padding:10px 12px;background:var(--suave);border:1px dashed var(--dorado);border-radius:12px;font-size:.88rem}
+.sug p{margin:0 0 8px}
+.sug__b{padding:7px 12px;border:1px solid var(--dorado);background:transparent;color:var(--dorado);border-radius:99px;font:600 .85rem "Barlow",sans-serif;cursor:pointer}
+.pop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--carmin);color:#fff;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
+@media print{.sug{display:none}}
+.estado{margin:12px 0 0;padding:10px 12px;border-radius:10px;font-weight:600;font-size:.92rem}
+.estado.ok{background:#1d3324;color:#9be2ae}
+.estado.mal{background:#3a1c22;color:#ff9aa8}
+
+.resumen{margin-top:8px}
+.rl{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--linea)}
+.rl--ahorro{color:#9be2ae}
+.rl--total{font-size:1.35rem;font-weight:700;color:var(--dorado);border-bottom:2px solid var(--dorado)}
+.rl--sub{color:var(--tinta2)}
+.nudge{margin:10px 0 0;color:var(--celeste);font-weight:600;font-size:.9rem}
+.nudge:empty{display:none}
+.notas{margin:14px 0 0;padding-left:1.1rem;color:var(--tinta2);font-size:.92rem}
+.notas li{margin:.2rem 0}
+.notas b{color:var(--tinta)}
+.lugar p{margin:.4rem 0}
+
+.acciones{display:grid;gap:10px;margin-top:26px}
+.btn{display:block;text-align:center;padding:15px;border-radius:14px;font:700 1.05rem "Barlow",sans-serif;text-decoration:none;cursor:pointer;border:2px solid var(--dorado)}
+.btn--wa{background:var(--dorado);color:#1b1310}
+.btn--sec{background:transparent;color:var(--dorado)}
+.pie{max-width:640px;margin:10px auto 0;padding:18px;text-align:center;color:var(--tinta2);font-size:.9rem}
+.pie p{margin:.3rem 0}
+:focus-visible{outline:3px solid var(--celeste);outline-offset:2px}
+
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:var(--fondo)}
+  body{padding:0 12mm;font-size:12px}
+  .datos,.tam,.acciones,.cont,.tapa__foto{display:none}
+  .fila.cero{display:none}
+  .fila{grid-template-columns:48px 1fr auto;break-inside:avoid}
+  .fila img{width:48px;height:48px}
+  .tapa{padding:14mm 0 8mm;break-after:page;min-height:250mm;display:flex;flex-direction:column;justify-content:center;align-items:center}
+  .wrap{padding:0}
+  .fila__desc,.nudge{display:none}
+  .bloque{padding:4mm;margin-top:3mm}
+  .fila img{width:38px;height:38px}
+  .fila{grid-template-columns:38px 1fr auto}
+  .lista{gap:4px}
+  .pie p{margin:.1rem 0}
+  .rl{padding:3px 0}
+  .notas{margin-top:6px}
+  .lugar p{margin:.2rem 0}
+  .bloque h2{margin-bottom:2px}
+  .pie{font-size:10px}
+  .notas{font-size:11px}
+  .bloque{padding:5mm;margin-top:5mm}
+  .bloque h2{font-size:22pt}
+  .fila{padding:4px}
+  .rl{padding:5px 0}
+  .pie{padding:3mm 0}
+  .tapa__logo{width:60mm}
+  .tapa h1{font-size:64pt}
+  .bloque{break-inside:avoid;margin-top:8mm}
+  .estado:not(.ok){display:none}
+  .estado{display:none}
+  .fila::after{content:attr(data-q);display:none}
+  .pie{padding:6mm 0}
+}
+@media print{.cont__n{display:inline-block}}

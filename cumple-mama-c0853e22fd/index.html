@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Presupuesto de cumpleaños · Triple Frontera</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0D0907">
+<link rel="icon" href="../assets/logo-dorado.png">
+<link rel="stylesheet" href="cumple.css">
+</head>
+<body>
+
+<header class="tapa">
+  <img class="tapa__logo" src="../assets/logo-dorado.png" alt="Triple Frontera" width="360" height="332">
+  <p class="tag">Presupuesto especial</p>
+  <h1>Feliz cumpleaños<br><span>a la mejor mamá</span></h1>
+  <p class="lead">Un festejo con burgers para toda la familia, con precio claro desde el primer momento.</p>
+  <p class="para" id="para" hidden></p>
+  <div class="datos">
+    <label>Para
+      <input id="nom" type="text" maxlength="40" autocomplete="off" placeholder="Nombre de la mamá (opcional)">
+    </label>
+    <label>Día del festejo
+      <input id="fec" type="date">
+    </label>
+  </div>
+  <img class="tapa__foto" src="../assets/hero-triple-frontera.jpg" alt="La Triple Frontera, smash burger con cheddar y guasacaca" width="1000" height="1000">
+</header>
+
+<main class="wrap">
+  <section class="bloque" aria-labelledby="h-armar">
+    <h2 id="h-armar">Elegí las burgers</h2>
+    <p class="chico">Todas llevan papas fritas. Este presupuesto es para <b class="min">30</b> burgers o más.</p>
+    <div class="sug">
+      <p><b>Mezcla sugerida:</b> armada con lo que más se pide en Triple Frontera, donde mandan La Cochina y La Peruanita. Jugá con las cantidades como quieras.</p>
+      <button type="button" class="sug__b" id="sug">Volver a la sugerida</button>
+    </div>
+    <div class="tam" role="group" aria-label="Tamaño">
+      <button type="button" class="tam__b" data-tam="simple" aria-pressed="true">Simples</button>
+      <button type="button" class="tam__b" data-tam="doble" aria-pressed="false">Dobles</button>
+    </div>
+    <ul class="lista" id="lista"></ul>
+    <p class="estado" id="estado" role="status"></p>
+  </section>
+
+  <section class="bloque" aria-labelledby="h-pres">
+    <h2 id="h-pres">Tu presupuesto</h2>
+    <div id="resumen" class="resumen"></div>
+    <p class="nudge" id="nudge"></p>
+    <ul class="notas">
+      <li><b>Pago:</b> <span id="pago"></span></li>
+      <li><b>Reserva:</b> confirmamos por WhatsApp con <span id="dias"></span> días hábiles de anticipación.</li>
+      <li><b>Envío:</b> se consulta según la distancia y no está incluido en el total.</li>
+      <li><b>También veggie:</b> consultanos las versiones vegetarianas.</li>
+    </ul>
+  </section>
+
+  <section class="bloque lugar" aria-labelledby="h-lugar">
+    <h2 id="h-lugar">¿Y dónde festejarlo?</h2>
+    <p>Si no tenés lugar, podés hacerlo en la <b>terraza de La Casa Universitaria</b>, en Nueva Córdoba: al aire libre y con parrilla. Si llueve, seguimos adentro, sin costo extra.</p>
+    <p class="chico"><span id="casa-nota"></span></p>
+  </section>
+
+  <section class="acciones">
+    <a class="btn btn--wa" id="wa" href="#" target="_blank" rel="noopener noreferrer">Reservar por WhatsApp</a>
+    <button type="button" class="btn btn--sec" id="pdf">Guardar como PDF</button>
+  </section>
+</main>
+
+<footer class="pie">
+  <p><b>Triple Frontera</b> · <span id="dir"></span> · Instagram <span id="ig"></span></p>
+  <p class="chico" id="fecha-pres"></p>
+  <p class="chico">Cotización estimada, sujeta a confirmación. Precios de carta al 10/12/2026.</p>
+</footer>
+
+<script src="../config.js"></script>
+<script src="datos.js"></script>
+<script src="cumple.js"></script>
+</body>
+</html>

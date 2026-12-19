@@ -8,3 +8,6 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 /assets/*
   Cache-Control: public, max-age=86400
+/cumple-mama-c0853e22fd/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store
